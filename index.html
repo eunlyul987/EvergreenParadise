@@ -537,37 +537,71 @@
          4. 메인 게임 엔진 & Firebase 영구 저장 로직
          ========================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // Google Sheets 멀티플레이 설정
+        // Apps Script 웹 앱을 배포한 뒤 아래 주소에 붙여넣으세요.
+        const SHEETS_API_URL = '여기에_GOOGLE_APPS_SCRIPT_웹앱_URL_붙여넣기';
+        const currentUser = { uid: localStorage.getItem('island_player_id') || crypto.randomUUID() };
+        localStorage.setItem('island_player_id', currentUser.uid);
+        let isFirebaseReady = true; // 기존 게임 로직 호환용
+        let sheetsPollTimer = null;
+        let sheetsLastChatId = 0;
 
-        // ==========================================
-        // Firebase 초기화
-        // ==========================================
-        let app, auth, db, currentUser = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'island-paradise-v2';
-        let isFirebaseReady = false;
-
-        async function initFirebase() {
-            try {
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    app = initializeApp(firebaseConfig);
-                    auth = getAuth(app);
-                    db = getFirestore(app);
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    currentUser = auth.currentUser;
-                    isFirebaseReady = true;
+        function sheetsJsonp(action, params = {}) {
+            return new Promise((resolve, reject) => {
+                if (!SHEETS_API_URL.startsWith('https://script.google.com/')) {
+                    reject(new Error('Google Apps Script 웹 앱 URL을 설정하세요.'));
+                    return;
                 }
-            } catch (err) {
-                console.warn("Firebase 오프라인 대기:", err);
-            }
+                const callback = 'gs_cb_' + Math.random().toString(36).slice(2);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => cleanup(new Error('Google Sheets 응답 시간 초과')), 12000);
+                function cleanup(err, value) {
+                    clearTimeout(timer);
+                    delete window[callback];
+                    script.remove();
+                    err ? reject(err) : resolve(value);
+                }
+                window[callback] = value => cleanup(null, value);
+                script.onerror = () => cleanup(new Error('Google Sheets 연결 실패'));
+                const query = new URLSearchParams({ action, callback, ...params });
+                script.src = SHEETS_API_URL + '?' + query.toString();
+                document.head.appendChild(script);
+            });
         }
-        initFirebase();
+
+        function sheetsPost(payload) {
+            return new Promise((resolve, reject) => {
+                if (!SHEETS_API_URL.startsWith('https://script.google.com/')) {
+                    reject(new Error('Google Apps Script 웹 앱 URL을 설정하세요.'));
+                    return;
+                }
+                const frameName = 'gs_post_' + Math.random().toString(36).slice(2);
+                const frame = document.createElement('iframe');
+                frame.name = frameName;
+                frame.style.display = 'none';
+                document.body.appendChild(frame);
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = SHEETS_API_URL;
+                form.target = frameName;
+                form.style.display = 'none';
+                const field = document.createElement('input');
+                field.name = 'payload';
+                field.value = JSON.stringify(payload);
+                form.appendChild(field);
+                document.body.appendChild(form);
+                let finished = false;
+                const done = (err) => {
+                    if (finished) return;
+                    finished = true;
+                    setTimeout(() => { form.remove(); frame.remove(); }, 500);
+                    err ? reject(err) : resolve(true);
+                };
+                frame.onload = () => done();
+                form.submit();
+                setTimeout(() => done(), 2500);
+            });
+        }
 
         // ==========================================
         // 상수 & 방대한 아이템/작물/물고기/요리/설비 DB
@@ -2447,8 +2481,7 @@
             }
         }
 
-        // Firebase 멀티플레이 방 영구 저장 & 실시간 동기화
-        let unsubRoom = null, unsubPlayers = null, unsubChat = null;
+        // Google Sheets 멀티플레이 방 영구 저장 & 폴링 동기화
         let lastPosSync = 0, lastWorldAutoSave = 0;
 
         function generateRoomCode() {
@@ -2459,128 +2492,110 @@
         }
 
         async function createMultiplayerRoom() {
-            if (!isFirebaseReady || !currentUser) {
-                document.getElementById('multiStatusText').textContent = '서버 연결 대기 중... 잠시 후 다시 시도하세요.';
-                return;
-            }
             const code = generateRoomCode();
             gameState.mode = 'multi';
             gameState.roomCode = code;
             generateIslandMap();
-
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', code);
-            await setDoc(roomRef, {
-                hostId: currentUser.uid,
-                updatedAt: Date.now(),
-                worldJson: JSON.stringify(getSerializableState())
-            });
-
-            startMultiplayerListeners(code);
-            enterGame();
-            showToast(`멀티 섬 [${code}] 생성 완료! DB에 영구 저장됩니다.`, '☁️');
+            try {
+                await sheetsPost({ action: 'createRoom', code, uid: currentUser.uid,
+                    world: getSerializableState(), player: getPlayerSheetData() });
+                startMultiplayerListeners(code);
+                enterGame();
+                showToast(`멀티 섬 [${code}] 생성 완료! Google Sheets에 저장됩니다.`, '☁️');
+            } catch (err) {
+                gameState.mode = 'single';
+                gameState.roomCode = null;
+                document.getElementById('multiStatusText').textContent = err.message;
+            }
         }
 
         async function joinMultiplayerRoom(code) {
-            if (!isFirebaseReady || !currentUser) {
-                document.getElementById('multiStatusText').textContent = '서버 연결 대기 중...';
-                return;
-            }
             const clean = code.trim().toUpperCase();
             if (clean.length !== 6) {
                 document.getElementById('multiStatusText').textContent = '6자리 방 코드를 입력해주세요.';
                 return;
             }
-
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', clean);
-            const snap = await getDoc(roomRef);
-            if (!snap.exists()) {
-                document.getElementById('multiStatusText').textContent = '저장된 방을 찾을 수 없습니다.';
-                return;
+            try {
+                const result = await sheetsJsonp('getRoom', { code: clean });
+                if (!result.ok || !result.room) {
+                    document.getElementById('multiStatusText').textContent = '저장된 방을 찾을 수 없습니다.';
+                    return;
+                }
+                applyLoadedState(result.room.world || {});
+                gameState.mode = 'multi';
+                gameState.roomCode = clean;
+                await sheetsPost({ action: 'upsertPlayer', code: clean, uid: currentUser.uid, player: getPlayerSheetData() });
+                startMultiplayerListeners(clean);
+                enterGame();
+                showToast(`Google Sheets의 멀티 섬 [${clean}]에 접속했습니다!`, '⛵');
+            } catch (err) {
+                document.getElementById('multiStatusText').textContent = err.message;
             }
+        }
 
-            const data = snap.data();
-            if (data.worldJson) {
-                applyLoadedState(JSON.parse(data.worldJson));
-            }
-            gameState.mode = 'multi';
-            gameState.roomCode = clean;
-
-            startMultiplayerListeners(clean);
-            enterGame();
-            showToast(`저장된 멀티 섬 [${clean}]을(를) 불러왔습니다!`, '⛵');
+        function getPlayerSheetData() {
+            return {
+                name: gameState.player.name, skin: gameState.player.skin,
+                hair: gameState.player.hair, color: gameState.player.color,
+                hat: gameState.player.hat, x: Math.round(gameState.player.x),
+                y: Math.round(gameState.player.y), dir: gameState.player.dir,
+                location: gameState.player.location, updatedAt: Date.now()
+            };
         }
 
         function startMultiplayerListeners(code) {
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', code);
-            unsubRoom = onSnapshot(roomRef, (snap) => {
-                if (!snap.exists()) return;
-                const d = snap.data();
-                if (d.lastUpdatedBy === currentUser?.uid) return;
-                if (d.worldJson) {
-                    const parsed = JSON.parse(d.worldJson);
-                    gameState.houseLevel = parsed.houseLevel;
-                    gameState.day = parsed.day;
-                    gameState.weather = parsed.weather;
-                    gameState.outdoorTiles = parsed.outdoorTiles;
-                    gameState.outdoorObjects = parsed.outdoorObjects;
-                    gameState.indoorObjects = parsed.indoorObjects;
-                    updateHUD();
-                }
-            }, (err) => console.error(err));
+            if (sheetsPollTimer) clearInterval(sheetsPollTimer);
+            sheetsLastChatId = 0;
+            document.getElementById('multiChatBox').classList.remove('hidden');
+            sheetsPollTimer = setInterval(async () => {
+                try {
+                    const result = await sheetsJsonp('poll', { code, uid: currentUser.uid, after: sheetsLastChatId });
+                    if (!result.ok) return;
+                    const now = Date.now();
+                    gameState.otherPlayers = {};
+                    (result.players || []).forEach(p => {
+                        if (p.uid !== currentUser.uid && now - (p.updatedAt || 0) < 15000) gameState.otherPlayers[p.uid] = p;
+                    });
+                    const msgs = result.chats || [];
+                    if (msgs.length) {
+                        sheetsLastChatId = Math.max(sheetsLastChatId, ...msgs.map(m => Number(m.id) || 0));
+                        const box = document.getElementById('chatMessages');
+                        box.innerHTML = msgs.slice(-25).map(m =>
+                            `<div><span class="font-bold text-amber-300">[${escapeHtml(m.sender)}]</span> ${escapeHtml(m.text)}</div>`
+                        ).join('');
+                        box.scrollTop = box.scrollHeight;
+                    }
+                    if (result.world && result.worldUpdatedAt > lastWorldAutoSave && result.worldUpdatedBy !== currentUser.uid) {
+                        lastWorldAutoSave = result.worldUpdatedAt;
+                        applyLoadedState(result.world);
+                        updateHUD();
+                        renderHotbar();
+                    }
+                } catch (e) { console.warn('Sheets polling:', e); }
+            }, 1400);
+        }
 
-            const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${code}_players`);
-            unsubPlayers = onSnapshot(playersCol, (snap) => {
-                const now = Date.now();
-                snap.forEach(d => {
-                    if (d.id === currentUser?.uid) return;
-                    const p = d.data();
-                    if (now - (p.updatedAt || 0) < 15000) gameState.otherPlayers[d.id] = p;
-                    else delete gameState.otherPlayers[d.id];
-                });
-            }, (err) => console.error(err));
-
-            const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${code}_chat`);
-            unsubChat = onSnapshot(chatCol, (snap) => {
-                const msgs = [];
-                snap.forEach(d => msgs.push(d.data()));
-                msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                const box = document.getElementById('chatMessages');
-                box.innerHTML = msgs.slice(-25).map(m => `<div><span class="font-bold text-amber-300">[${m.sender}]</span> ${m.text}</div>`).join('');
-                box.scrollTop = box.scrollHeight;
-            }, (err) => console.error(err));
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
         async function syncWorldToCloud() {
-            if (gameState.mode !== 'multi' || !isFirebaseReady || !currentUser || !gameState.roomCode) return;
+            if (gameState.mode !== 'multi' || !gameState.roomCode) return;
+            const now = Date.now();
+            if (now - lastWorldAutoSave < 1800) return;
+            lastWorldAutoSave = now;
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', gameState.roomCode);
-                await updateDoc(roomRef, {
-                    lastUpdatedBy: currentUser.uid,
-                    updatedAt: Date.now(),
-                    worldJson: JSON.stringify(getSerializableState())
-                });
-            } catch (e) {}
+                await sheetsPost({ action: 'saveWorld', code: gameState.roomCode, uid: currentUser.uid, world: getSerializableState() });
+            } catch (e) { console.warn('Google Sheets 저장 실패:', e); }
         }
 
         async function syncPlayerPosition() {
-            if (gameState.mode !== 'multi' || !isFirebaseReady || !currentUser || !gameState.roomCode) return;
+            if (gameState.mode !== 'multi' || !gameState.roomCode) return;
             const now = Date.now();
-            if (now - lastPosSync < 220) return;
+            if (now - lastPosSync < 900) return;
             lastPosSync = now;
             try {
-                const pRef = doc(db, 'artifacts', appId, 'public', 'data', `proom_${gameState.roomCode}_players`, currentUser.uid);
-                await setDoc(pRef, {
-                    name: gameState.player.name,
-                    skin: gameState.player.skin,
-                    hair: gameState.player.hair,
-                    color: gameState.player.color,
-                    hat: gameState.player.hat,
-                    x: Math.round(gameState.player.x),
-                    y: Math.round(gameState.player.y),
-                    dir: gameState.player.dir,
-                    location: gameState.player.location,
-                    updatedAt: now
-                });
+                await sheetsPost({ action: 'upsertPlayer', code: gameState.roomCode, uid: currentUser.uid, player: getPlayerSheetData() });
             } catch (e) {}
         }
 
@@ -3333,12 +3348,11 @@
             e.preventDefault();
             const inp = document.getElementById('chatInput');
             const text = inp.value.trim();
-            if (!text || gameState.mode !== 'multi' || !isFirebaseReady) return;
+            if (!text || gameState.mode !== 'multi' || !gameState.roomCode) return;
             inp.value = '';
             try {
-                const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${gameState.roomCode}_chat`);
-                await addDoc(chatCol, { sender: gameState.player.name, text, createdAt: Date.now() });
-            } catch (err) {}
+                await sheetsPost({ action: 'sendChat', code: gameState.roomCode, uid: currentUser.uid, sender: gameState.player.name, text });
+            } catch (err) { showToast('채팅 전송 실패: Google Sheets 연결을 확인하세요.', '⚠️'); }
         });
 
         // 세이브 코드 입출력
