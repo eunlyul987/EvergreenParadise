@@ -1,0 +1,3450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>무인도 힐링 라이프: 에버그린 파라다이스</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --wood-dark: #4a2e18;
+            --wood-mid: #7f4f24;
+            --wood-light: #d4a373;
+            --cream-bg: #fefae0;
+            --leaf-green: #588157;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1b6ca8;
+        }
+
+        .font-jua { font-family: 'Jua', sans-serif; }
+
+        .wood-panel {
+            background: var(--cream-bg);
+            border: 3px solid var(--wood-dark);
+            border-radius: 16px;
+            box-shadow: 0 5px 0 var(--wood-dark), 0 10px 25px rgba(0,0,0,0.35);
+        }
+
+        .wood-btn {
+            background: linear-gradient(180deg, #f4a261 0%, #e76f51 100%);
+            border: 2.5px solid var(--wood-dark);
+            border-radius: 12px;
+            color: white;
+            font-family: 'Jua', sans-serif;
+            text-shadow: 1px 1px 0 var(--wood-dark);
+            box-shadow: 0 3.5px 0 var(--wood-dark);
+            transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+            cursor: pointer;
+        }
+        .wood-btn:hover:not(:disabled) { filter: brightness(1.06); }
+        .wood-btn:active:not(:disabled) {
+            transform: translateY(2.5px);
+            box-shadow: 0 1px 0 var(--wood-dark);
+        }
+        .wood-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            filter: grayscale(0.4);
+        }
+
+        .wood-btn.green { background: linear-gradient(180deg, #8ac926 0%, #55a630 100%); }
+        .wood-btn.blue { background: linear-gradient(180deg, #4cc9f0 0%, #3a86ff 100%); }
+        .wood-btn.purple { background: linear-gradient(180deg, #b5179e 0%, #7209b7 100%); }
+        .wood-btn.gold { background: linear-gradient(180deg, #ffd166 0%, #f77f00 100%); color: #3d1e00; text-shadow: none; }
+        .wood-btn.gray { background: linear-gradient(180deg, #adb5bd 0%, #6c757d 100%); }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* 스크롤바 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(74, 46, 24, 0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--wood-mid); border-radius: 4px; }
+
+        /* 모바일 가상 조이스틱 */
+        #joystickZone {
+            position: fixed;
+            bottom: 92px;
+            left: 20px;
+            width: 115px;
+            height: 115px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            display: none;
+            z-index: 30;
+        }
+        #joystickKnob {
+            position: absolute;
+            top: 33px;
+            left: 33px;
+            width: 43px;
+            height: 43px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+        @media (max-width: 768px) {
+            #joystickZone { display: block; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ==========================================
+         1. 타이틀 / 캐릭터 커스터마이징 / 멀티 이어하기
+         ========================================== -->
+    <div id="titleScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-sky-400/85 to-teal-700/90 backdrop-blur-sm p-3 overflow-y-auto">
+        <div class="wood-panel max-w-lg w-full p-5 sm:p-6 text-center relative my-auto">
+            <div class="text-4xl sm:text-5xl mb-1 animate-float">🏝️⛵⚙️</div>
+            <h1 class="font-jua text-3xl sm:text-4xl text-amber-950 mb-0.5">무인도 힐링 라이프</h1>
+            <p class="font-jua text-sm sm:text-base text-emerald-700 mb-4">~ 에버그린 파라다이스 & 자동화 섬 개척기 ~</p>
+
+            <!-- 캐릭터 커스터마이징 패널 -->
+            <div class="bg-amber-100/90 border-2 border-amber-800/30 rounded-xl p-3 mb-4 text-left space-y-2.5">
+                <div class="flex gap-2 items-center">
+                    <div class="flex-1">
+                        <label class="block text-[11px] font-bold text-amber-900 mb-0.5">주민 이름</label>
+                        <input type="text" id="playerNameInput" maxlength="10" placeholder="닉네임 (예: 개척자)" 
+                            class="w-full px-2.5 py-1.5 rounded-lg border-2 border-amber-700/40 bg-white text-amber-950 font-bold text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-amber-900 mb-0.5">모자 스타일</label>
+                        <select id="hatSelect" class="px-2 py-1.5 rounded-lg border-2 border-amber-700/40 bg-white text-amber-950 font-bold text-xs focus:outline-none">
+                            <option value="straw">👒 밀짚모자</option>
+                            <option value="explorer">🤠 탐험가 모자</option>
+                            <option value="flower">🌸 꽃핀</option>
+                            <option value="crown">👑 황금 왕관</option>
+                            <option value="none">없음</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-[11px] font-bold text-amber-900">
+                    <div>
+                        <span>피부톤</span>
+                        <div class="flex gap-1 mt-1" id="skinPicker">
+                            <button type="button" data-skin="#ffedd5" class="skin-btn w-6 h-6 rounded-full border border-amber-950 ring-2 ring-amber-500" style="background:#ffedd5"></button>
+                            <button type="button" data-skin="#f5cba7" class="skin-btn w-6 h-6 rounded-full border border-amber-950" style="background:#f5cba7"></button>
+                            <button type="button" data-skin="#d4a373" class="skin-btn w-6 h-6 rounded-full border border-amber-950" style="background:#d4a373"></button>
+                            <button type="button" data-skin="#8d5524" class="skin-btn w-6 h-6 rounded-full border border-amber-950" style="background:#8d5524"></button>
+                        </div>
+                    </div>
+                    <div>
+                        <span>머리색</span>
+                        <div class="flex gap-1 mt-1" id="hairPicker">
+                            <button type="button" data-hair="#3d2516" class="hair-btn w-6 h-6 rounded-full border border-amber-950 ring-2 ring-amber-500" style="background:#3d2516"></button>
+                            <button type="button" data-hair="#d97706" class="hair-btn w-6 h-6 rounded-full border border-amber-950" style="background:#d97706"></button>
+                            <button type="button" data-hair="#dc2626" class="hair-btn w-6 h-6 rounded-full border border-amber-950" style="background:#dc2626"></button>
+                            <button type="button" data-hair="#3b82f6" class="hair-btn w-6 h-6 rounded-full border border-amber-950" style="background:#3b82f6"></button>
+                        </div>
+                    </div>
+                    <div>
+                        <span>의상 색상</span>
+                        <div class="flex gap-1 mt-1" id="colorPicker">
+                            <button type="button" data-color="#e76f51" class="color-btn w-6 h-6 rounded-full border border-amber-950 ring-2 ring-amber-500" style="background:#e76f51"></button>
+                            <button type="button" data-color="#2a9d8f" class="color-btn w-6 h-6 rounded-full border border-amber-950" style="background:#2a9d8f"></button>
+                            <button type="button" data-color="#4361ee" class="color-btn w-6 h-6 rounded-full border border-amber-950" style="background:#4361ee"></button>
+                            <button type="button" data-color="#9b5de5" class="color-btn w-6 h-6 rounded-full border border-amber-950" style="background:#9b5de5"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 싱글 플레이 섹션 -->
+            <div class="space-y-2 mb-4">
+                <button id="btnStartSingle" class="wood-btn green w-full py-2.5 text-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-seedling"></i> 싱글 플레이 새 섬 시작
+                </button>
+                <div class="flex gap-2">
+                    <button id="btnExportSave" class="wood-btn gray flex-1 py-1.5 text-xs flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-copy"></i> 세이브 코드 복사
+                    </button>
+                    <button id="btnImportSave" class="wood-btn gray flex-1 py-1.5 text-xs flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-folder-open"></i> 세이브 코드 불러오기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 멀티플레이 (영구 저장 & 방 코드 이어하기 지원) -->
+            <div class="bg-indigo-50/90 border-2 border-indigo-900/30 rounded-xl p-3">
+                <div class="text-xs font-bold text-indigo-950 mb-2 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-cloud text-indigo-600"></i> 실시간 멀티플레이 & 클라우드 영구 저장
+                </div>
+                <button id="btnCreateMulti" class="wood-btn blue w-full py-2 text-base flex items-center justify-center gap-2 mb-2">
+                    <i class="fa-solid fa-plus-circle"></i> 새 멀티플레이 섬 생성 (영구 저장)
+                </button>
+                <div class="flex gap-2">
+                    <input type="text" id="roomCodeInput" maxlength="6" placeholder="방 코드 6자리" 
+                        class="w-1/2 px-3 py-1.5 rounded-xl border-2 border-indigo-800 bg-white text-center font-jua text-base uppercase tracking-widest text-indigo-950 focus:outline-none">
+                    <button id="btnJoinMulti" class="wood-btn purple w-1/2 py-1.5 text-sm flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-door-open"></i> 참여 / 이어하기
+                    </button>
+                </div>
+                <p class="text-[10px] text-indigo-800/80 mt-1.5">※ 멀티플레이 방은 서버에 영구 저장되어 방 코드만 입력하면 언제든 이어할 수 있습니다!</p>
+                <p id="multiStatusText" class="text-xs text-red-600 font-bold mt-1 h-4"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         2. 인게임 상단/하단 HUD & 미니맵
+         ========================================== -->
+    <div id="gameHUD" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2 sm:p-3">
+        <!-- 상단 바 -->
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <!-- 좌측 상단: 일차/계절/날씨, 체력, 재화, 섬 성급 -->
+            <div class="pointer-events-auto flex flex-col gap-1.5">
+                <div class="wood-panel px-3 py-1.5 flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+                    <!-- 일차 & 계절 & 날씨 -->
+                    <div class="flex items-center gap-1.5">
+                        <span id="hudSeasonIcon" class="text-lg">🌸</span>
+                        <div>
+                            <div class="font-jua text-amber-950 leading-none">
+                                <span id="hudDayText">1일차</span> · <span id="hudSeasonText" class="text-pink-700">봄</span>
+                            </div>
+                            <div class="text-[11px] font-bold text-amber-800 mt-0.5 flex items-center gap-1">
+                                <span id="hudWeatherIcon">☀️</span>
+                                <span id="hudClockText">08:00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="h-6 w-0.5 bg-amber-900/20"></div>
+
+                    <!-- 섬 성급 & 명예 레벨 -->
+                    <div class="cursor-pointer" onclick="window.openGameModal('evalModal')" title="섬 평가 상세 보기">
+                        <div class="font-jua text-amber-900 leading-none flex items-center gap-1">
+                            <span class="text-yellow-500">★</span><span id="hudStarRating">1.0</span>
+                            <span id="hudPrestigeBadge" class="hidden text-[10px] bg-purple-600 text-white px-1.5 rounded-full">P.1</span>
+                        </div>
+                        <div class="w-16 h-1.5 bg-amber-950/20 rounded-full mt-1 overflow-hidden">
+                            <div id="hudStarBar" class="h-full bg-yellow-500 transition-all duration-300" style="width: 20%"></div>
+                        </div>
+                    </div>
+
+                    <div class="h-6 w-0.5 bg-amber-900/20"></div>
+
+                    <!-- 보유 코인 -->
+                    <div class="flex items-center gap-1 font-jua text-amber-700 text-sm sm:text-base">
+                        <span>🪙</span>
+                        <span id="hudCoins">150</span>
+                    </div>
+                </div>
+
+                <!-- 체력(스태미나) 바 & 활성 요리 버프 & 위치/방 코드 -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="bg-amber-950/85 border border-amber-600/60 px-2.5 py-1 rounded-full flex items-center gap-1.5 text-white text-xs shadow">
+                        <span>⚡</span>
+                        <div class="w-20 sm:w-24 h-2.5 bg-gray-700 rounded-full overflow-hidden">
+                            <div id="hudStaminaBar" class="h-full bg-gradient-to-r from-lime-400 to-emerald-500 transition-all" style="width: 100%"></div>
+                        </div>
+                        <span id="hudStaminaText" class="text-[10px] font-bold">100/100</span>
+                    </div>
+
+                    <span id="hudBuffBadge" class="hidden px-2.5 py-0.5 rounded-full bg-orange-500 text-white text-[11px] font-bold shadow animate-pulse">
+                        🍲 버프 활성중
+                    </span>
+
+                    <span id="hudLocationBadge" class="px-2.5 py-0.5 rounded-full bg-amber-900/85 text-amber-100 text-[11px] font-bold shadow">
+                        🌲 무인도 야외
+                    </span>
+
+                    <button id="hudRoomBadge" class="hidden px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow flex items-center gap-1 hover:bg-indigo-500">
+                        <i class="fa-solid fa-cloud"></i> 방: <span id="hudRoomCode">------</span> <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 우측 상단: 미니맵, 저장/가이드/나가기, 멀티 채팅 -->
+            <div class="pointer-events-auto flex flex-col items-end gap-1.5">
+                <div class="flex items-center gap-1.5">
+                    <button id="btnRotateProp" class="hidden wood-btn gold px-2.5 py-1.5 text-xs flex items-center gap-1" title="배치물 회전 (R키)">
+                        <i class="fa-solid fa-rotate-right"></i> 회전
+                    </button>
+                    <button id="btnQuickSave" class="wood-btn green px-2.5 py-1.5 text-xs flex items-center gap-1" title="수동 저장 및 코드 백업">
+                        <i class="fa-solid fa-floppy-disk"></i> <span class="hidden sm:inline">저장</span>
+                    </button>
+                    <button id="btnHelp" class="wood-btn blue px-2.5 py-1.5 text-xs" title="가이드 및 단축키">
+                        <i class="fa-solid fa-book-open"></i>
+                    </button>
+                    <button id="btnExitToTitle" class="wood-btn gray px-2.5 py-1.5 text-xs" title="타이틀로 돌아가기">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+
+                <!-- 실시간 미니맵 -->
+                <div class="wood-panel p-1 hidden sm:block">
+                    <canvas id="minimapCanvas" width="126" height="98" class="rounded-lg block"></canvas>
+                </div>
+
+                <!-- 멀티플레이 실시간 채팅 -->
+                <div id="multiChatBox" class="hidden w-52 sm:w-64 bg-amber-950/80 backdrop-blur-sm rounded-xl border-2 border-amber-700/60 p-2 text-white text-xs flex flex-col gap-1">
+                    <div id="chatMessages" class="h-20 overflow-y-auto space-y-1 pr-1">
+                        <div class="text-amber-300">🌴 멀티 섬에 연결되었습니다. (자동 저장 활성)</div>
+                    </div>
+                    <form id="chatForm" class="flex gap-1 mt-0.5">
+                        <input type="text" id="chatInput" maxlength="50" placeholder="채팅 입력..." 
+                            class="flex-1 bg-white/95 text-amber-950 px-2 py-0.5 rounded text-xs focus:outline-none">
+                        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold px-2 py-0.5 rounded text-xs">전송</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 중앙 토스트 알림 -->
+        <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-none z-40"></div>
+
+        <!-- 낚시 미니게임 바 오버레이 -->
+        <div id="fishingOverlay" class="hidden pointer-events-auto fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 wood-panel p-4 w-72 text-center z-40">
+            <div class="font-jua text-lg text-amber-950 mb-1">🎣 입질이 왔다! 타이밍을 맞춰 클릭!</div>
+            <div class="relative w-full h-7 bg-sky-900 rounded-full border-2 border-amber-950 overflow-hidden mb-2">
+                <!-- 초록색 히트 존 -->
+                <div id="fishHitZone" class="absolute top-0 h-full bg-emerald-400/90 border-x-2 border-white" style="left: 35%; width: 30%;"></div>
+                <!-- 움직이는 찌 바늘 -->
+                <div id="fishCursor" class="absolute top-0 w-2 h-full bg-red-500 shadow" style="left: 0%;"></div>
+            </div>
+            <button id="btnFishReel" class="wood-btn green w-full py-1.5 text-base">당기기! (Space / 클릭)</button>
+        </div>
+
+        <!-- 하단 바: 7대 핵심 메뉴 버튼 + 9칸 퀵슬롯 -->
+        <div class="flex flex-col items-center gap-1.5 w-full">
+            <div class="pointer-events-auto flex flex-wrap justify-center gap-1 sm:gap-1.5">
+                <button data-modal="craftModal" class="menu-trigger wood-btn px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>⚒️</span> 제작/제련
+                </button>
+                <button data-modal="autoModal" class="menu-trigger wood-btn blue px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>⚙️</span> 자동화
+                </button>
+                <button data-modal="buildModal" class="menu-trigger wood-btn px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>🏡</span> 건축/조경
+                </button>
+                <button data-modal="cookModal" class="menu-trigger wood-btn px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>🍳</span> 요리/주방
+                </button>
+                <button data-modal="tradeModal" class="menu-trigger wood-btn green px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>⛵</span> 무역선
+                </button>
+                <button data-modal="evalModal" class="menu-trigger wood-btn gold px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1">
+                    <span>⭐</span> 섬 평가/도감
+                </button>
+                <button id="btnEndgameMenu" data-modal="endgameModal" class="hidden menu-trigger wood-btn purple px-2.5 py-1 text-xs sm:text-sm flex items-center gap-1 animate-bounce">
+                    <span>👑</span> 낙원/유적
+                </button>
+            </div>
+
+            <!-- 9칸 퀵슬롯 & 가방 버튼 -->
+            <div class="pointer-events-auto wood-panel p-1.5 flex items-center gap-1 overflow-x-auto max-w-full" id="hotbarContainer"></div>
+        </div>
+    </div>
+
+    <!-- 모바일 가상 조이스틱 & 액션 버튼 -->
+    <div id="joystickZone"><div id="joystickKnob"></div></div>
+    <button id="mobileActionBtn" class="hidden md:hidden fixed bottom-24 right-4 z-30 w-16 h-16 rounded-full wood-btn green flex flex-col items-center justify-center shadow-xl">
+        <i class="fa-solid fa-hand-sparkles text-xl"></i>
+        <span class="text-[10px] mt-0.5">행동</span>
+    </button>
+
+    <!-- ==========================================
+         3. 통합 모달 시스템
+         ========================================== -->
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        
+        <!-- [모달 1] 제작 / 제련 / 6단계 도구 강화 / 가방 정리 -->
+        <div id="craftModal" class="game-modal hidden wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">⚒️ 공방: 제련 · 도구 강화 · 가방</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex gap-1.5 mb-3">
+                <button data-crafttab="tools" class="craft-tab-btn wood-btn flex-1 py-1 text-xs sm:text-sm">🪓 6단계 도구</button>
+                <button data-crafttab="smelt" class="craft-tab-btn wood-btn gray flex-1 py-1 text-xs sm:text-sm">🔥 제련/가공품</button>
+                <button data-crafttab="bag" class="craft-tab-btn wood-btn gray flex-1 py-1 text-xs sm:text-sm">🎒 전체 가방</button>
+            </div>
+            <div id="craftList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <!-- [모달 2] 자동화 설비 제작 & 중앙 물류 창고 제어 -->
+        <div id="autoModal" class="game-modal hidden wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">⚙️ 자동화 공학 & 중앙 물류 창고</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <!-- 중앙 물류 창고 대시보드 -->
+            <div class="bg-sky-100/90 border-2 border-sky-700/40 rounded-xl p-3 mb-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+                    <div class="font-jua text-base text-sky-950 flex items-center gap-1.5">
+                        <span>🏭 중앙 물류 창고 보관함</span>
+                        <span id="autoStorageCount" class="text-xs bg-sky-700 text-white px-2 py-0.5 rounded-full">0개 보관중</span>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button id="btnToggleAutoSell" class="wood-btn gray px-2.5 py-1 text-xs">자동판매: OFF</button>
+                        <button id="btnCollectAuto" class="wood-btn green px-3 py-1 text-xs">모두 수령하기</button>
+                    </div>
+                </div>
+                <div id="autoStorageItems" class="text-xs text-sky-900 min-h-[24px] flex flex-wrap gap-1.5">
+                    자동화 기계를 설치하면 이곳에 자원과 작물이 자동으로 모입니다!
+                </div>
+            </div>
+
+            <div id="autoMachineList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <!-- [모달 3] 건축 / 지형 테라포밍 / 실내외 자유 꾸미기 -->
+        <div id="buildModal" class="game-modal hidden wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">🏡 6단계 집 증축 · 테라포밍 · 꾸미기</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex flex-wrap gap-1 mb-3">
+                <button data-buildtab="house" class="build-tab-btn wood-btn flex-1 py-1 text-xs">🏠 집 증축</button>
+                <button data-buildtab="terraform" class="build-tab-btn wood-btn gray flex-1 py-1 text-xs">🏝️ 지형 개조</button>
+                <button data-buildtab="exterior" class="build-tab-btn wood-btn gray flex-1 py-1 text-xs">⛲ 야외 조경</button>
+                <button data-buildtab="interior" class="build-tab-btn wood-btn gray flex-1 py-1 text-xs">🛋️ 실내 가구</button>
+            </div>
+            <div id="buildList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <!-- [모달 4] 요리 및 버프 음식 제작 -->
+        <div id="cookModal" class="game-modal hidden wood-panel max-w-xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">🍳 무인도 셰프의 주방 (요리 & 버프)</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-amber-800 mb-2">수확한 작물과 낚은 물고기로 요리를 만들어 먹으면 체력이 회복되고 강력한 버프를 얻습니다!</p>
+            <div id="cookList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <!-- [모달 5] 무역선 (씨앗 구매, 대량 판매, VIP 수출 계약) -->
+        <div id="tradeModal" class="game-modal hidden wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">⛵ 상인 무역선 & VIP 수출 계약</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <!-- VIP 수출 계약 배너 -->
+            <div id="vipContractBox" class="bg-amber-200/90 border-2 border-amber-700 rounded-xl p-2.5 mb-3 flex flex-wrap items-center justify-between gap-2"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 overflow-y-auto pr-1">
+                <div>
+                    <h3 class="font-jua text-sm text-amber-900 mb-1.5 border-b border-amber-900/20 pb-1">🌱 씨앗 & 특수 자재 구매</h3>
+                    <div id="shopBuyList" class="space-y-1.5"></div>
+                </div>
+                <div>
+                    <h3 class="font-jua text-sm text-amber-900 mb-1.5 border-b border-amber-900/20 pb-1">💰 보유 아이템 판매</h3>
+                    <div id="shopSellList" class="space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [모달 6] 5성급 섬 평가 & 일일 의뢰 & 통합 도감 -->
+        <div id="evalModal" class="game-modal hidden wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">⭐ 5성급 섬 평가 · 퀘스트 · 통합 도감</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex gap-1.5 mb-3">
+                <button data-evaltab="rating" class="eval-tab-btn wood-btn gold flex-1 py-1 text-xs">⭐ 섬 등급 평가</button>
+                <button data-evaltab="quests" class="eval-tab-btn wood-btn gray flex-1 py-1 text-xs">📜 의뢰/마일스톤</button>
+                <button data-evaltab="dex" class="eval-tab-btn wood-btn gray flex-1 py-1 text-xs">📖 수집 도감</button>
+            </div>
+            <div id="evalContent" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+
+        <!-- [모달 7] 엔딩 축하 & 엔드게임 (프레스티지 / 고대 유적 / 신비의 제단) -->
+        <div id="endgameModal" class="game-modal hidden wood-panel max-w-xl w-full max-h-[85vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-purple-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-purple-950">👑 낙원 선포 & 무한 엔드게임 확장</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="endgameContent" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+        </div>
+
+        <!-- [모달 8] 일일 결산 리포트 (침대 취침 시) -->
+        <div id="dailyReportModal" class="game-modal hidden wood-panel max-w-md w-full p-5 text-center">
+            <div class="text-4xl mb-1">🌅</div>
+            <h2 id="reportTitle" class="font-jua text-2xl text-amber-950 mb-2">2일차 아침이 밝았습니다!</h2>
+            <div id="reportBody" class="bg-amber-100 border-2 border-amber-800/30 rounded-xl p-3 text-left text-xs sm:text-sm text-amber-950 space-y-1.5 mb-4"></div>
+            <button class="close-modal wood-btn green w-full py-2 text-base">상쾌하게 하루 시작하기!</button>
+        </div>
+
+        <!-- [모달 9] 세이브 코드 입출력 -->
+        <div id="saveCodeModal" class="game-modal hidden wood-panel max-w-md w-full p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 id="saveCodeTitle" class="font-jua text-lg text-amber-950">💾 세이브 데이터 관리</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="saveCodeDesc" class="text-xs text-amber-800 mb-2"></p>
+            <textarea id="saveCodeTextarea" rows="4" class="w-full p-2 rounded-xl border-2 border-amber-800 bg-white text-xs font-mono text-amber-950 mb-3 focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button id="btnCopySaveCode" class="wood-btn green px-4 py-1.5 text-xs">클립보드 복사</button>
+                <button id="btnApplySaveCode" class="wood-btn blue px-4 py-1.5 text-xs hidden">불러오기 적용</button>
+            </div>
+        </div>
+
+        <!-- [모달 10] 가이드 -->
+        <div id="helpModal" class="game-modal hidden wood-panel max-w-lg w-full max-h-[82vh] flex flex-col p-4">
+            <div class="flex justify-between items-center border-b-2 border-amber-900/20 pb-2 mb-2">
+                <h2 class="font-jua text-xl text-amber-950">📖 에버그린 파라다이스 완벽 가이드</h2>
+                <button class="close-modal text-amber-900 hover:text-red-600 text-xl font-bold px-2"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto text-xs sm:text-sm text-amber-950 space-y-2.5 pr-1 leading-relaxed">
+                <p><strong>1. 기본 조작:</strong> 이동은 <kbd class="px-1 bg-amber-200 rounded">WASD / 방향키</kbd>, 행동은 <kbd class="px-1 bg-amber-200 rounded">Space</kbd> 또는 마우스 클릭/터치! 퀵슬롯은 <kbd class="px-1 bg-amber-200 rounded">1~9</kbd> 숫자키, 배치물 회전은 <kbd class="px-1 bg-amber-200 rounded">R</kbd>키입니다.</p>
+                <p><strong>2. 철거(회수) 방법:</strong> 설치한 가구나 기계, 조경을 회수하려면 <strong>망치/도끼/곡괭이</strong>를 들고 해당 배치물을 상호작용하면 인벤토리/재료로 회수됩니다.</p>
+                <p><strong>3. 사계절 & 날씨:</strong> 7일마다 봄 → 여름 → 가을 → 겨울이 바뀝니다. 비가 오는 날엔 모든 밭에 자동으로 물이 주어지며 희귀 물고기가 잘 잡힙니다.</p>
+                <p><strong>4. 낚시:</strong> 해안가 물가에서 <strong>낚싯대</strong>를 선택하고 물을 클릭하면 찌를 던집니다. 입질이 오면 초록색 구간에 바늘이 올 때 클릭하세요!</p>
+                <p><strong>5. 본격 자동화:</strong> [자동화] 메뉴에서 스프링클러, 수확 드론, 자동 벌목기, 채굴 드릴, 태양광 발전기를 제작해 배치하세요. 생산된 모든 물품은 <strong>중앙 물류 창고</strong>로 자동 집하됩니다.</p>
+                <p><strong>6. 5성 엔딩 & 이후 콘텐츠:</strong> 섬 평가 ★★★★★ 5.0을 달성하면 엔딩 이벤트와 함께 <strong>[낙원/유적]</strong> 메뉴가 열려 미스릴 전설 도구, 고대 유적 복원, 무한 프레스티지 명예 시스템을 즐길 수 있습니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         4. 메인 게임 엔진 & Firebase 영구 저장 로직
+         ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // Firebase 초기화
+        // ==========================================
+        let app, auth, db, currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'island-paradise-v2';
+        let isFirebaseReady = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    isFirebaseReady = true;
+                }
+            } catch (err) {
+                console.warn("Firebase 오프라인 대기:", err);
+            }
+        }
+        initFirebase();
+
+        // ==========================================
+        // 상수 & 방대한 아이템/작물/물고기/요리/설비 DB
+        // ==========================================
+        const TILE_SIZE = 48;
+        const MAP_W = 42;
+        const MAP_H = 32;
+        const INDOOR_W = 16;
+        const INDOOR_H = 14;
+        const DAYS_PER_SEASON = 7;
+
+        const SEASONS = [
+            { id: 'spring', name: '봄', icon: '🌸', grass1: '#84cc16', grass2: '#7cc214', particle: '🌸' },
+            { id: 'summer', name: '여름', icon: '🌻', grass1: '#4ade80', grass2: '#22c55e', particle: null },
+            { id: 'fall',   name: '가을', icon: '🍁', grass1: '#eab308', grass2: '#d97706', particle: '🍂' },
+            { id: 'winter', name: '겨울', icon: '❄️', grass1: '#e2e8f0', grass2: '#cbd5e1', particle: '❄️' }
+        ];
+
+        const TILES = {
+            DEEP_WATER: 0,
+            WATER: 1,
+            SAND: 2,
+            GRASS: 3,
+            TILLED: 4,
+            TILLED_WET: 5,
+            STONE_PATH: 6,
+            WOOD_DECK: 7,
+            DOCK: 8
+        };
+
+        // 6단계 티어 명칭
+        const TIER_NAMES = ['', '나무', '돌', '철', '황금', '다이아', '미스릴'];
+
+        const ITEMS = {
+            // 1. 6단계 도구 (도끼, 곡괭이, 괭이, 물뿌리개, 낚싯대, 삽)
+            axe_1: { id: 'axe_1', name: '나무 도끼', type: 'tool', toolType: 'axe', tier: 1, icon: '🪓', badge: '나무', desc: '기본 벌목 도끼' },
+            axe_2: { id: 'axe_2', name: '돌 도끼', type: 'tool', toolType: 'axe', tier: 2, icon: '🪓', badge: '돌', desc: '벌목 위력 2배' },
+            axe_3: { id: 'axe_3', name: '철 도끼', type: 'tool', toolType: 'axe', tier: 3, icon: '🪓', badge: '철', desc: '단단한 원목 채집 가능' },
+            axe_4: { id: 'axe_4', name: '황금 도끼', type: 'tool', toolType: 'axe', tier: 4, icon: '🪓', badge: '황금', desc: '목재 획득량 +2 보너스' },
+            axe_5: { id: 'axe_5', name: '다이아 도끼', type: 'tool', toolType: 'axe', tier: 5, icon: '🪓', badge: '다이아', desc: '일격에 거목을 베어냅니다' },
+            axe_6: { id: 'axe_6', name: '미스릴 도끼', type: 'tool', toolType: 'axe', tier: 6, icon: '🪓', badge: '전설', desc: '전설의 도끼 (목재 +5 보너스)' },
+
+            pickaxe_1: { id: 'pickaxe_1', name: '나무 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 1, icon: '⛏️', badge: '나무', desc: '기본 채광 곡괭이' },
+            pickaxe_2: { id: 'pickaxe_2', name: '돌 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 2, icon: '⛏️', badge: '돌', desc: '철광석 채굴 효율 증가' },
+            pickaxe_3: { id: 'pickaxe_3', name: '철 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 3, icon: '⛏️', badge: '철', desc: '금광석 채굴 가능' },
+            pickaxe_4: { id: 'pickaxe_4', name: '황금 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 4, icon: '⛏️', badge: '황금', desc: '다이아 원석 채굴 가능' },
+            pickaxe_5: { id: 'pickaxe_5', name: '다이아 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 5, icon: '⛏️', badge: '다이아', desc: '광석 드롭량 2배' },
+            pickaxe_6: { id: 'pickaxe_6', name: '미스릴 곡괭이', type: 'tool', toolType: 'pickaxe', tier: 6, icon: '⛏️', badge: '전설', desc: '전설의 곡괭이 (고대 파편 채굴)' },
+
+            hoe_1: { id: 'hoe_1', name: '나무 괭이', type: 'tool', toolType: 'hoe', tier: 1, icon: '🦯', badge: '나무', desc: '1칸 경작' },
+            hoe_3: { id: 'hoe_3', name: '철 괭이', type: 'tool', toolType: 'hoe', tier: 3, icon: '🦯', badge: '철', desc: '3x1 범위 경작' },
+            hoe_5: { id: 'hoe_5', name: '다이아 괭이', type: 'tool', toolType: 'hoe', tier: 5, icon: '🦯', badge: '다이아', desc: '3x3 광역 경작' },
+            hoe_6: { id: 'hoe_6', name: '미스릴 괭이', type: 'tool', toolType: 'hoe', tier: 6, icon: '🦯', badge: '전설', desc: '5x5 초대형 경작' },
+
+            water_1: { id: 'water_1', name: '나무 물뿌리개', type: 'tool', toolType: 'water', tier: 1, icon: '🚿', badge: '나무', desc: '1칸 급수' },
+            water_3: { id: 'water_3', name: '철 물뿌리개', type: 'tool', toolType: 'water', tier: 3, icon: '🚿', badge: '철', desc: '3x1 범위 급수' },
+            water_4: { id: 'water_4', name: '황금 물뿌리개', type: 'tool', toolType: 'water', tier: 4, icon: '🚿', badge: '황금', desc: '3x3 광역 급수' },
+            water_6: { id: 'water_6', name: '미스릴 물뿌리개', type: 'tool', toolType: 'water', tier: 6, icon: '🚿', badge: '전설', desc: '5x5 축복의 급수 (성장 촉진)' },
+
+            rod_1: { id: 'rod_1', name: '대나무 낚싯대', type: 'tool', toolType: 'rod', tier: 1, icon: '🎣', badge: '기본', desc: '해안가에서 물고기를 낚습니다' },
+            rod_3: { id: 'rod_3', name: '강화 낚싯대', type: 'tool', toolType: 'rod', tier: 3, icon: '🎣', badge: '철', desc: '낚시 히트존 확장 & 희귀어 확률 증가' },
+            rod_5: { id: 'rod_5', name: '황금 낚싯대', type: 'tool', toolType: 'rod', tier: 5, icon: '🎣', badge: '황금', desc: '전설의 심해어와 보물상자를 낚습니다' },
+
+            shovel_1: { id: 'shovel_1', name: '개척자 삽', type: 'tool', toolType: 'shovel', tier: 1, icon: '🥄', badge: '개척', desc: '경작지 복구, 바닥재 및 배치물 철거' },
+
+            // 2. 원재료 자원
+            wood: { id: 'wood', name: '목재', type: 'resource', icon: '🪵', sell: 5, desc: '기본 건축 목재' },
+            hardwood: { id: 'hardwood', name: '단단한 원목', type: 'resource', icon: '🌳', sell: 18, desc: '거목에서 얻는 고급 원목' },
+            stone: { id: 'stone', name: '돌덩이', type: 'resource', icon: '🪨', sell: 7, desc: '기본 석재' },
+            clay: { id: 'clay', name: '점토', type: 'resource', icon: '🧱', sell: 10, desc: '모래사장에서 파내는 찰흙' },
+            iron_ore: { id: 'iron_ore', name: '철광석', type: 'resource', icon: '🪨', badge: '철', sell: 16, desc: '제련소에서 철주괴로 가공' },
+            gold_ore: { id: 'gold_ore', name: '금광석', type: 'resource', icon: '🟡', badge: '금', sell: 35, desc: '제련소에서 금주괴로 가공' },
+            diamond_ore: { id: 'diamond_ore', name: '다이아 원석', type: 'resource', icon: '💎', sell: 90, desc: '희귀한 보석 원석' },
+            ancient_shard: { id: 'ancient_shard', name: '고대 유물 파편', type: 'resource', icon: '🔮', sell: 250, desc: '신비한 고대 문명의 에너지 조각' },
+            berry: { id: 'berry', name: '야생 열매', type: 'resource', icon: '🍒', sell: 6, desc: '달콤한 열매' },
+            shell: { id: 'shell', name: '진주 조개', type: 'resource', icon: '🐚', sell: 15, desc: '해변에서 줍는 아름다운 조개' },
+
+            // 3. 가공품 & 공업 부품
+            plank: { id: 'plank', name: '가공 판자', type: 'crafted', icon: '🪵', badge: '가공', sell: 16, desc: '목재 2개로 가공한 튼튼한 판자' },
+            brick: { id: 'brick', name: '붉은 벽돌', type: 'crafted', icon: '🧱', badge: '가공', sell: 28, desc: '점토와 돌을 구워 만든 벽돌' },
+            iron_bar: { id: 'iron_bar', name: '철주괴', type: 'crafted', icon: '🔩', sell: 45, desc: '단단하게 제련된 철' },
+            gold_bar: { id: 'gold_bar', name: '금주괴', type: 'crafted', icon: '🥇', sell: 100, desc: '순도 높은 황금 주괴' },
+            diamond: { id: 'diamond', name: '세공 다이아', type: 'crafted', icon: '💠', sell: 260, desc: '완벽하게 세공된 보석' },
+            gear: { id: 'gear', name: '정밀 기어', type: 'crafted', icon: '⚙️', sell: 85, desc: '자동화 기계의 핵심 부품' },
+            battery: { id: 'battery', name: '태양광 배터리', type: 'crafted', icon: '🔋', sell: 140, desc: '고급 자동화 설비의 동력원' },
+            mithril_bar: { id: 'mithril_bar', name: '미스릴 주괴', type: 'crafted', icon: '✨', sell: 600, desc: '전설의 금속 주괴' },
+
+            // 4. 씨앗 & 수확 작물 (일반 + 변이)
+            seed_turnip: { id: 'seed_turnip', name: '순무 씨앗', type: 'seed', crop: 'turnip', icon: '🌱', buy: 10, desc: '빠르게 자라는 순무 (20초)' },
+            seed_potato: { id: 'seed_potato', name: '감자 씨앗', type: 'seed', crop: 'potato', icon: '🥔', buy: 18, desc: '든든한 감자 (28초)' },
+            seed_wheat: { id: 'seed_wheat', name: '밀 씨앗', type: 'seed', crop: 'wheat', icon: '🌾', buy: 25, desc: '요리의 기본 재료 밀 (35초)' },
+            seed_strawberry: { id: 'seed_strawberry', name: '딸기 씨앗', type: 'seed', crop: 'strawberry', icon: '🍓', buy: 50, desc: '달콤한 딸기 (45초)' },
+            seed_pumpkin: { id: 'seed_pumpkin', name: '왕호박 씨앗', type: 'seed', crop: 'pumpkin', icon: '🎃', buy: 90, desc: '묵직한 호박 (60초)' },
+            seed_coffee: { id: 'seed_coffee', name: '커피콩 묘목', type: 'seed', crop: 'coffee', icon: '☕', buy: 120, desc: '이동속도 증가 요리 재료 (50초)' },
+            seed_goldapple: { id: 'seed_goldapple', name: '황금사과 묘목', type: 'seed', crop: 'goldapple', icon: '🍏', buy: 240, desc: '고가의 황금사과 (85초)' },
+            seed_rainbow: { id: 'seed_rainbow', name: '무지개 스타프루트', type: 'seed', crop: 'rainbow', icon: '🌟', buy: 500, desc: '엔딩 전후 최고급 환상 작물 (110초)' },
+
+            crop_turnip: { id: 'crop_turnip', name: '싱싱한 순무', type: 'crop', icon: '🥬', sell: 24, desc: '아삭한 순무' },
+            crop_potato: { id: 'crop_potato', name: '포슬포슬 감자', type: 'crop', icon: '🥔', sell: 42, desc: '영양 만점 감자' },
+            crop_wheat: { id: 'crop_wheat', name: '황금 밀다발', type: 'crop', icon: '🌾', sell: 58, desc: '고소한 밀' },
+            crop_strawberry: { id: 'crop_strawberry', name: '특등급 딸기', type: 'crop', icon: '🍓', sell: 120, desc: '달콤한 딸기' },
+            crop_pumpkin: { id: 'crop_pumpkin', name: '왕호박', type: 'crop', icon: '🎃', sell: 225, desc: '거대한 호박' },
+            crop_coffee: { id: 'crop_coffee', name: '향긋한 원두', type: 'crop', icon: '🫘', sell: 280, desc: '에스프레소 재료' },
+            crop_goldapple: { id: 'crop_goldapple', name: '황금 사과', type: 'crop', icon: '🍎', sell: 600, desc: '눈부신 황금 사과' },
+            crop_rainbow: { id: 'crop_rainbow', name: '무지개 스타프루트', type: 'crop', icon: '🌈', sell: 1400, desc: '무지개빛 전설의 열매' },
+
+            // 5. 물고기 (낚시)
+            fish_sardine: { id: 'fish_sardine', name: '은빛 정어리', type: 'fish', icon: '🐟', sell: 25, desc: '해안가에서 흔히 잡히는 생선' },
+            fish_salmon: { id: 'fish_salmon', name: '연어', type: 'fish', icon: '🐠', sell: 65, desc: '신선하고 붉은 살의 연어' },
+            fish_tuna: { id: 'fish_tuna', name: '참다랑어', type: 'fish', icon: '🐬', sell: 150, desc: '거대하고 값비싼 참치' },
+            fish_goldcarp: { id: 'fish_goldcarp', name: '황금 비단잉어', type: 'fish', icon: '🐡', sell: 380, desc: '행운을 부르는 황금빛 물고기' },
+            fish_leviathan: { id: 'fish_leviathan', name: '심해의 고대어', type: 'fish', icon: '🐋', sell: 950, desc: '전설 속에만 전해지는 거대 심해어' },
+
+            // 6. 요리 (먹으면 체력 + 버프)
+            food_salad: { id: 'food_salad', name: '신선한 팜 샐러드', type: 'food', icon: '🥗', stamina: 45, buff: 'speed', buffName: '이동속도 +35%', sell: 70, desc: '체력 +45 회복, 90초간 이속 증가' },
+            food_grilled_fish: { id: 'food_grilled_fish', name: '숯불 생선구이', type: 'food', icon: '🍢', stamina: 60, buff: 'gather', buffName: '채집 위력 +1', sell: 95, desc: '체력 +60 회복, 90초간 채집 효율 증가' },
+            food_espresso: { id: 'food_espresso', name: '트리플 에스프레소', type: 'food', icon: '☕', stamina: 35, buff: 'speed', buffName: '초고속 이동 +55%', sell: 320, desc: '체력 +35 회복, 120초간 폭발적 이동속도' },
+            food_cake: { id: 'food_cake', name: '딸기 생크림 케이크', type: 'food', icon: '🍰', stamina: 100, buff: 'luck', buffName: '대박 행운 2배', sell: 350, desc: '체력 100% 회복, 120초간 추가 드롭 행운' },
+            food_stew: { id: 'food_stew', name: '황제 해산물 스튜', type: 'food', icon: '🍲', stamina: 100, buff: 'all', buffName: '모든 능력치 극대화', sell: 650, desc: '체력 100% 회복, 180초간 이속+채집+행운 버프' },
+
+            // 7. 지형 테라포밍 블록
+            block_landfill: { id: 'block_landfill', name: '섬 확장 매립토', type: 'terraform', icon: '🟫', desc: '바다(얕은 물)를 메워 섬 육지를 넓힙니다' },
+            block_canal: { id: 'block_canal', name: '수로/연못 굴착기', type: 'terraform', icon: '💧', desc: '풀밭을 파서 예쁜 연못이나 운하를 만듭니다' },
+            block_stonepath: { id: 'block_stonepath', name: '정원 돌길 타일', type: 'terraform', icon: '⬜', desc: '이동속도가 빨라지는 깔끔한 돌길 포장' },
+            block_wooddeck: { id: 'block_wooddeck', name: '해변 나무 데크', type: 'terraform', icon: '🟨', desc: '휴양지 느낌의 고급 나무 바닥재' }
+        };
+
+        const CROPS = {
+            turnip:     { name: '순무', growTime: 20, harvest: 'crop_turnip', icon: '🥬' },
+            potato:     { name: '감자', growTime: 28, harvest: 'crop_potato', icon: '🥔' },
+            wheat:      { name: '밀', growTime: 35, harvest: 'crop_wheat', icon: '🌾' },
+            strawberry: { name: '딸기', growTime: 45, harvest: 'crop_strawberry', icon: '🍓' },
+            pumpkin:    { name: '왕호박', growTime: 60, harvest: 'crop_pumpkin', icon: '🎃' },
+            coffee:     { name: '커피콩', growTime: 50, harvest: 'crop_coffee', icon: '🫘' },
+            goldapple:  { name: '황금사과', growTime: 85, harvest: 'crop_goldapple', icon: '🍎' },
+            rainbow:    { name: '스타프루트', growTime: 110, harvest: 'crop_rainbow', icon: '🌈' }
+        };
+
+        // 공방 레시피 (도구 & 제련)
+        const TOOL_RECIPES = [
+            { result: 'axe_2', cost: { wood: 12, stone: 6 } },
+            { result: 'pickaxe_2', cost: { wood: 12, stone: 8 } },
+            { result: 'hoe_3', cost: { plank: 8, iron_bar: 4 } },
+            { result: 'water_3', cost: { iron_bar: 5, brick: 4 } },
+            { result: 'rod_3', cost: { hardwood: 8, iron_bar: 4 } },
+            { result: 'axe_3', cost: { plank: 10, iron_bar: 6 } },
+            { result: 'pickaxe_3', cost: { plank: 10, iron_bar: 8 } },
+            { result: 'axe_4', cost: { hardwood: 12, gold_bar: 6 } },
+            { result: 'pickaxe_4', cost: { hardwood: 12, gold_bar: 8 } },
+            { result: 'water_4', cost: { gold_bar: 8, gear: 3 } },
+            { result: 'rod_5', cost: { gold_bar: 10, diamond: 3 } },
+            { result: 'axe_5', cost: { hardwood: 20, diamond: 5 } },
+            { result: 'pickaxe_5', cost: { hardwood: 20, diamond: 6 } },
+            { result: 'hoe_5', cost: { gold_bar: 10, diamond: 4 } },
+            // 엔드게임 미스릴 전설 도구
+            { result: 'axe_6', cost: { mithril_bar: 5, ancient_shard: 3 }, endgame: true },
+            { result: 'pickaxe_6', cost: { mithril_bar: 6, ancient_shard: 3 }, endgame: true },
+            { result: 'hoe_6', cost: { mithril_bar: 4, ancient_shard: 2 }, endgame: true },
+            { result: 'water_6', cost: { mithril_bar: 4, ancient_shard: 2 }, endgame: true }
+        ];
+
+        const SMELT_RECIPES = [
+            { result: 'plank', count: 2, cost: { wood: 3 } },
+            { result: 'brick', count: 2, cost: { clay: 2, stone: 2 } },
+            { result: 'iron_bar', count: 1, cost: { iron_ore: 3, wood: 1 } },
+            { result: 'gold_bar', count: 1, cost: { gold_ore: 3, wood: 2 } },
+            { result: 'diamond', count: 1, cost: { diamond_ore: 2, iron_bar: 1 } },
+            { result: 'gear', count: 2, cost: { iron_bar: 2, stone: 4 } },
+            { result: 'battery', count: 1, cost: { gold_bar: 2, gear: 2, shell: 2 } },
+            { result: 'mithril_bar', count: 1, cost: { diamond: 2, gold_bar: 3, ancient_shard: 1 } },
+            // 테라포밍 블록 제작
+            { result: 'block_landfill', count: 4, cost: { stone: 4, clay: 2 } },
+            { result: 'block_canal', count: 2, cost: { iron_bar: 1, wood: 4 } },
+            { result: 'block_stonepath', count: 6, cost: { stone: 4 } },
+            { result: 'block_wooddeck', count: 6, cost: { plank: 3 } }
+        ];
+
+        // 요리 레시피
+        const COOK_RECIPES = [
+            { result: 'food_salad', cost: { crop_turnip: 2, berry: 2 } },
+            { result: 'food_grilled_fish', cost: { fish_sardine: 2, wood: 1 } },
+            { result: 'food_espresso', cost: { crop_coffee: 2, crop_wheat: 1 } },
+            { result: 'food_cake', cost: { crop_strawberry: 3, crop_wheat: 2 } },
+            { result: 'food_stew', cost: { fish_salmon: 1, fish_tuna: 1, crop_potato: 2, crop_pumpkin: 1 } }
+        ];
+
+        // 자동화 설비 DB
+        const AUTOMATION_MACHINES = {
+            sprinkler_1: { id: 'sprinkler_1', name: '기본 스프링클러 (3x3)', icon: '💦', desc: '주변 3x3 경작지에 자동으로 물을 공급합니다.', cost: { iron_bar: 3, gear: 1 }, score: 25 },
+            sprinkler_2: { id: 'sprinkler_2', name: '이리듐 광역 스프링클러 (5x5)', icon: '🌊', desc: '주변 5x5 광역 경작지에 자동으로 물을 공급합니다.', cost: { gold_bar: 4, gear: 3, battery: 1 }, score: 60 },
+            harvester_drone: { id: 'harvester_drone', name: '자동 수확 드론 스테이션', icon: '🤖', desc: '주변 5x5의 다 자란 작물을 자동 수확해 중앙 창고로 보냅니다.', cost: { iron_bar: 6, gear: 4, battery: 1 }, score: 85 },
+            auto_logger: { id: 'auto_logger', name: '자동 벌목 & 제재소', icon: '🪚', desc: '15초마다 목재와 단단한 원목을 자동 생산해 중앙 창고로 보냅니다.', cost: { plank: 15, iron_bar: 8, gear: 4 }, score: 90 },
+            auto_miner: { id: 'auto_miner', name: '심층 자동 채굴 드릴', icon: '🏗️', desc: '18초마다 돌, 철광석, 금광석, 희귀 보석을 자동 채굴합니다.', cost: { brick: 15, gold_bar: 6, gear: 5, battery: 2 }, score: 120 },
+            solar_panel: { id: 'solar_panel', name: '태양광 발전 패널', icon: '☀️', desc: '설치 시 섬 전체의 모든 자동화 기계 생산 속도가 +25% 증가합니다! (중첩 가능)', cost: { gold_bar: 5, diamond: 1, battery: 2 }, score: 100 }
+        };
+
+        // 6단계 집 증축
+        const HOUSE_TIERS = [
+            { level: 1, name: '누더기 탐험가 텐트', icon: '⛺', desc: '바람을 간신히 막아주는 기본 텐트', cost: null, score: 20 },
+            { level: 2, name: '따뜻한 통나무 오두막', icon: '🛖', desc: '가공 판자와 돌로 지은 아늑한 오두막', cost: { plank: 15, stone: 15 }, score: 60 },
+            { level: 3, name: '붉은 지붕 전원주택', icon: '🏡', desc: '벽돌과 철제로 튼튼하게 지은 전원주택', cost: { plank: 30, brick: 20, iron_bar: 8, coins: 300 }, score: 130 },
+            { level: 4, name: '2층 석조 저택', icon: '🏛️', desc: '황금 장식이 돋보이는 우아한 저택', cost: { brick: 45, iron_bar: 20, gold_bar: 10, coins: 800 }, score: 250 },
+            { level: 5, name: '럭셔리 오션 리조트 빌라', icon: '🏨', desc: '섬의 명성을 드높이는 최고급 리조트', cost: { plank: 60, gold_bar: 25, diamond: 6, coins: 2000 }, score: 450 },
+            { level: 6, name: '천공의 미스릴 성채', icon: '🏰', desc: '전설의 미스릴로 빛나는 불멸의 대성채', cost: { mithril_bar: 10, diamond: 15, ancient_shard: 5, coins: 5000 }, score: 800 }
+        ];
+
+        // 30종 이상 야외 조경 & 실내 가구 (회전 가능)
+        const PLACEABLES = {
+            // 야외 조경 (exterior)
+            fence_wood: { id: 'fence_wood', cat: 'exterior', name: '원목 울타리', icon: '🚧', cost: { wood: 3 }, score: 8, solid: true },
+            lamp_post: { id: 'lamp_post', cat: 'exterior', name: '클래식 가로등', icon: '🏮', cost: { iron_bar: 2, plank: 2 }, score: 20, solid: true, light: true },
+            campfire: { id: 'campfire', cat: 'exterior', name: '해변 모닥불', icon: '🔥', cost: { wood: 6, stone: 4 }, score: 25, solid: true, light: true },
+            flower_tulip: { id: 'flower_tulip', cat: 'exterior', name: '튤립 꽃밭', icon: '🌷', cost: { berry: 3, wood: 2 }, score: 15, solid: false },
+            flower_sun: { id: 'flower_sun', cat: 'exterior', name: '해바라기 정원', icon: '🌻', cost: { berry: 4, plank: 2 }, score: 18, solid: false },
+            bench: { id: 'bench', cat: 'exterior', name: '공원 벤치', icon: '🪑', cost: { plank: 6, iron_bar: 1 }, score: 22, solid: true },
+            well: { id: 'well', cat: 'exterior', name: '돌 우물', icon: '🪣', cost: { brick: 10, plank: 4 }, score: 40, solid: true },
+            fountain: { id: 'fountain', cat: 'exterior', name: '대리석 분수대', icon: '⛲', cost: { brick: 18, gold_bar: 2, coins: 250 }, score: 80, solid: true },
+            windmill: { id: 'windmill', cat: 'exterior', name: '에버그린 풍차', icon: '🎡', cost: { plank: 30, brick: 15, gear: 4 }, score: 120, solid: true },
+            gazebo: { id: 'gazebo', cat: 'exterior', name: '정원 파고라 정자', icon: '⛩️', cost: { hardwood: 20, brick: 12, coins: 400 }, score: 140, solid: true },
+            statue_gold: { id: 'statue_gold', cat: 'exterior', name: '황금 개척자 동상', icon: '🗿', cost: { gold_bar: 15, diamond: 3, coins: 1000 }, score: 250, solid: true },
+            ancient_altar: { id: 'ancient_altar', cat: 'exterior', name: '고대 수호신 제단', icon: '🏛️', cost: { ancient_shard: 5, mithril_bar: 3 }, score: 400, solid: true, light: true },
+
+            // 실내 가구 (interior)
+            bed_cozy: { id: 'bed_cozy', cat: 'interior', name: '포근한 원목 침대', icon: '🛏️', cost: { plank: 8, berry: 4 }, score: 25, solid: true },
+            bed_royal: { id: 'bed_royal', cat: 'interior', name: '로열 캐노피 침대', icon: '👑', cost: { hardwood: 15, gold_bar: 4, coins: 500 }, score: 90, solid: true },
+            kitchen_stove: { id: 'kitchen_stove', cat: 'interior', name: '셰프 주방 화덕', icon: '🍳', cost: { brick: 10, iron_bar: 4 }, score: 45, solid: true, light: true },
+            fireplace: { id: 'fireplace', cat: 'interior', name: '벽돌 벽난로', icon: '🔥', cost: { brick: 14, wood: 10 }, score: 50, solid: true, light: true },
+            rug_red: { id: 'rug_red', cat: 'interior', name: '페르시안 카펫', icon: '🧶', cost: { berry: 8, coins: 80 }, score: 20, solid: false },
+            bookshelf: { id: 'bookshelf', cat: 'interior', name: '고급 원목 책장', icon: '📚', cost: { plank: 12, coins: 60 }, score: 30, solid: true },
+            aquarium: { id: 'aquarium', cat: 'interior', name: '대형 관상 수족관', icon: '🐠', cost: { brick: 8, iron_bar: 5, fish_goldcarp: 1 }, score: 110, solid: true, light: true },
+            trophy_case: { id: 'trophy_case', cat: 'interior', name: '황금 트로피 진열대', icon: '🏆', cost: { gold_bar: 8, diamond: 2 }, score: 150, solid: true },
+            potted_tree: { id: 'potted_tree', cat: 'interior', name: '실내 몬스테라 화분', icon: '🪴', cost: { plank: 4, clay: 3 }, score: 18, solid: true }
+        };
+
+        // 퀘스트 및 마일스톤
+        const QUESTS = [
+            { id: 'q1', title: '무인도 생존의 기초', desc: '목재 15개와 돌덩이 10개를 모으세요.', check: (s) => (s.inventory.wood || 0) >= 15 && (s.inventory.stone || 0) >= 10, reward: { coins: 80, plank: 4 } },
+            { id: 'q2', title: '자급자족 농부', desc: '작물을 5회 이상 수확하세요.', check: (s) => s.stats.harvested >= 5, reward: { coins: 120, seed_strawberry: 3 } },
+            { id: 'q3', title: '강태공의 첫 입질', desc: '해안가에서 낚시로 물고기 3마리를 낚으세요.', check: (s) => s.stats.fished >= 3, reward: { coins: 150, iron_bar: 3 } },
+            { id: 'q4', title: '자동화 혁명의 시작', desc: '스프링클러 또는 자동화 기계를 2대 이상 설치하세요.', check: (s) => s.stats.machines >= 2, reward: { coins: 300, gear: 4, battery: 1 } },
+            { id: 'q5', title: '아늑한 내 집 마련', desc: '집을 Lv.3 [붉은 지붕 전원주택] 이상으로 증축하세요.', check: (s) => s.houseLevel >= 3, reward: { coins: 500, gold_bar: 3 } },
+            { id: 'q6', title: '에버그린 파라다이스 (엔딩 목표)', desc: '섬 종합 평가 ★★★★★ 5.0을 달성하세요!', check: (s) => calculateIslandRating().stars >= 5.0, reward: { coins: 2000, ancient_shard: 3, mithril_bar: 2 } }
+        ];
+
+        // ==========================================
+        // 게임 상태 (State)
+        // ==========================================
+        let gameState = {
+            mode: 'single',
+            roomCode: null,
+            player: {
+                name: '개척자',
+                skin: '#ffedd5',
+                hair: '#3d2516',
+                color: '#e76f51',
+                hat: 'straw',
+                x: 21 * TILE_SIZE,
+                y: 16 * TILE_SIZE,
+                dir: 'down',
+                location: 'outdoor',
+                swingTimer: 0,
+                stamina: 100,
+                maxStamina: 100,
+                buff: null,       // 'speed' | 'gather' | 'luck' | 'all'
+                buffTimer: 0
+            },
+            otherPlayers: {},
+            day: 1,
+            timeOfDay: 8.0,
+            weather: 'sunny', // 'sunny' | 'rain'
+            coins: 150,
+            houseLevel: 1,
+            prestigeLevel: 0,
+            endingAchieved: false,
+            inventory: {
+                axe_1: 1,
+                pickaxe_1: 1,
+                hoe_1: 1,
+                water_1: 1,
+                rod_1: 1,
+                shovel_1: 1,
+                seed_turnip: 6,
+                seed_potato: 3
+            },
+            hotbar: ['axe_1', 'pickaxe_1', 'hoe_1', 'water_1', 'rod_1', 'shovel_1', 'seed_turnip', 'seed_potato', null],
+            selectedSlot: 0,
+            placementMode: null, // { kind: 'prop'|'machine'|'terraform', id: '...' }
+            placementRot: 0,     // 0, 1, 2, 3 (회전 방향)
+            outdoorTiles: [],
+            outdoorObjects: {},
+            indoorObjects: {},
+            autoStorage: {},     // 중앙 물류 창고 보관 아이템
+            autoSellEnabled: false,
+            vipContract: { itemId: 'crop_strawberry', count: 5, rewardCoins: 900, rewardShards: 1 },
+            claimedQuests: [],
+            discoveredItems: ['axe_1', 'pickaxe_1', 'hoe_1', 'water_1', 'rod_1', 'shovel_1', 'seed_turnip'],
+            stats: {
+                harvested: 0,
+                fished: 0,
+                cooked: 0,
+                machines: 0,
+                placed: 0,
+                dailyEarned: 0,
+                dailyProduced: 0
+            }
+        };
+
+        // ==========================================
+        // 맵 초기 생성 (다채로운 생물군계 무인도)
+        // ==========================================
+        function generateIslandMap() {
+            const tiles = [];
+            const objects = {};
+            const cx = MAP_W / 2;
+            const cy = MAP_H / 2;
+
+            for (let y = 0; y < MAP_H; y++) {
+                const row = [];
+                for (let x = 0; x < MAP_W; x++) {
+                    const dx = (x - cx) / (MAP_W * 0.43);
+                    const dy = (y - cy) / (MAP_H * 0.41);
+                    const dist = Math.sqrt(dx * dx + dy * dy) + (Math.sin(x * 0.45) * Math.cos(y * 0.45) * 0.07);
+
+                    if (dist > 1.08) row.push(TILES.DEEP_WATER);
+                    else if (dist > 0.92) row.push(TILES.WATER);
+                    else if (dist > 0.80) row.push(TILES.SAND);
+                    else row.push(TILES.GRASS);
+                }
+                tiles.push(row);
+            }
+
+            // 남쪽 부두(무역선 선착장)
+            for (let y = 26; y <= 29; y++) {
+                tiles[y][20] = TILES.DOCK;
+                tiles[y][21] = TILES.DOCK;
+            }
+
+            // 자원 배치
+            for (let y = 3; y < MAP_H - 3; y++) {
+                for (let x = 3; x < MAP_W - 3; x++) {
+                    const t = tiles[y][x];
+                    // 집 주변(19~23, 8~13)과 스폰 구역 보호
+                    if (x >= 18 && x <= 24 && y >= 7 && y <= 17) continue;
+
+                    const key = `${x},${y}`;
+                    const r = Math.random();
+
+                    if (t === TILES.SAND) {
+                        if (r < 0.05) objects[key] = { type: 'clay', hp: 2 };
+                        else if (r < 0.09) objects[key] = { type: 'shell' };
+                    } else if (t === TILES.GRASS) {
+                        if (r < 0.08) objects[key] = { type: 'tree', hp: 3, hard: false };
+                        else if (r < 0.11) objects[key] = { type: 'tree', hp: 5, hard: true }; // 단단한 원목 거목
+                        else if (r < 0.15) objects[key] = { type: 'rock', hp: 3 };
+                        else if (r < 0.18) objects[key] = { type: 'bush', hasBerry: true, regrow: 0 };
+                        else if (r < 0.21 && (x < 14 || x > 28)) objects[key] = { type: 'iron', hp: 4 };
+                        else if (r < 0.225 && (x < 10 || x > 32)) objects[key] = { type: 'gold', hp: 5 };
+                        else if (r < 0.232 && (x < 8 || x > 34)) objects[key] = { type: 'diamond', hp: 6 };
+                    }
+                }
+            }
+
+            gameState.outdoorTiles = tiles;
+            gameState.outdoorObjects = objects;
+            gameState.indoorObjects = {
+                "2,2": { type: 'prop', propId: 'bed_cozy', rot: 0 },
+                "5,2": { type: 'prop', propId: 'kitchen_stove', rot: 0 },
+                "12,2": { type: 'prop', propId: 'potted_tree', rot: 0 }
+            };
+        }
+
+        // ==========================================
+        // 5성급 섬 평가 계산 엔진
+        // ==========================================
+        function calculateIslandRating() {
+            const houseScore = HOUSE_TIERS[gameState.houseLevel - 1]?.score || 20;
+            let propScore = 0;
+            let autoScore = 0;
+            let natureScore = 0;
+
+            Object.values(gameState.outdoorObjects).forEach(obj => {
+                if (obj.type === 'prop') propScore += (PLACEABLES[obj.propId]?.score || 10);
+                else if (obj.type === 'machine') autoScore += (AUTOMATION_MACHINES[obj.machineId]?.score || 30);
+                else if (obj.type === 'tree' || obj.type === 'crop') natureScore += 4;
+            });
+
+            Object.values(gameState.indoorObjects).forEach(obj => {
+                if (obj.type === 'prop') propScore += (PLACEABLES[obj.propId]?.score || 10);
+            });
+
+            const dexScore = gameState.discoveredItems.length * 6;
+            const prestigeBonus = gameState.prestigeLevel * 200;
+            const totalScore = houseScore + propScore + autoScore + Math.min(250, natureScore) + dexScore + prestigeBonus;
+
+            // 2500점 만점 기준 1.0 ~ 5.0성 계산
+            const rawStars = 1.0 + (totalScore / 2500) * 4.0;
+            const stars = Math.min(5.0, Math.round(rawStars * 10) / 10);
+
+            return {
+                stars,
+                totalScore,
+                houseScore,
+                propScore,
+                autoScore,
+                natureScore: Math.min(250, natureScore),
+                dexScore
+            };
+        }
+
+        // ==========================================
+        // 유틸리티 & 인벤토리/알림 시스템
+        // ==========================================
+        function showToast(msg, icon = '✨') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = 'bg-amber-950/90 text-amber-100 border-2 border-amber-500/70 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold shadow-lg flex items-center gap-1.5 transition-all duration-300';
+            el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2200);
+        }
+
+        function addItem(itemId, count = 1, fromAuto = false) {
+            if (!ITEMS[itemId]) return;
+            gameState.inventory[itemId] = (gameState.inventory[itemId] || 0) + count;
+            if (!gameState.discoveredItems.includes(itemId)) {
+                gameState.discoveredItems.push(itemId);
+                if (!fromAuto) showToast(`새 도감 등록: ${ITEMS[itemId].name}!`, '📖');
+            }
+
+            // 하위 티어 도구 자동 교체
+            const item = ITEMS[itemId];
+            if (item.type === 'tool') {
+                let replaced = false;
+                for (let i = 0; i < gameState.hotbar.length; i++) {
+                    const sid = gameState.hotbar[i];
+                    if (sid && ITEMS[sid]?.toolType === item.toolType && ITEMS[sid].tier < item.tier) {
+                        gameState.hotbar[i] = itemId;
+                        replaced = true;
+                        break;
+                    }
+                }
+                if (!replaced && !gameState.hotbar.includes(itemId)) {
+                    const empty = gameState.hotbar.indexOf(null);
+                    if (empty !== -1) gameState.hotbar[empty] = itemId;
+                }
+            } else if (!gameState.hotbar.includes(itemId)) {
+                const empty = gameState.hotbar.indexOf(null);
+                if (empty !== -1) gameState.hotbar[empty] = itemId;
+            }
+            renderHotbar();
+        }
+
+        function removeItem(itemId, count = 1) {
+            if ((gameState.inventory[itemId] || 0) < count) return false;
+            gameState.inventory[itemId] -= count;
+            if (gameState.inventory[itemId] <= 0) {
+                delete gameState.inventory[itemId];
+                const idx = gameState.hotbar.indexOf(itemId);
+                if (idx !== -1) gameState.hotbar[idx] = null;
+            }
+            renderHotbar();
+            return true;
+        }
+
+        function canAfford(cost) {
+            if (!cost) return true;
+            for (const [k, v] of Object.entries(cost)) {
+                if (k === 'coins') {
+                    if (gameState.coins < v) return false;
+                } else {
+                    if ((gameState.inventory[k] || 0) < v) return false;
+                }
+            }
+            return true;
+        }
+
+        function payCost(cost) {
+            if (!cost) return;
+            for (const [k, v] of Object.entries(cost)) {
+                if (k === 'coins') gameState.coins -= v;
+                else removeItem(k, v);
+            }
+        }
+
+        function formatCost(cost) {
+            if (!cost) return '무료';
+            return Object.entries(cost).map(([k, v]) => {
+                if (k === 'coins') {
+                    const ok = gameState.coins >= v;
+                    return `<span class="${ok ? 'text-emerald-700' : 'text-red-600'}">🪙${v}</span>`;
+                }
+                const item = ITEMS[k];
+                const have = gameState.inventory[k] || 0;
+                return `<span class="${have >= v ? 'text-emerald-700' : 'text-red-600'}">${item.icon}${item.name} ${have}/${v}</span>`;
+            }).join(' · ');
+        }
+
+        function useStamina(amount) {
+            const p = gameState.player;
+            if (p.stamina < amount) {
+                showToast('체력이 부족합니다! 요리를 먹거나 침대에서 주무세요.', '😫');
+                return false;
+            }
+            p.stamina = Math.max(0, p.stamina - amount);
+            return true;
+        }
+
+        // ==========================================
+        // HUD, 미니맵, 퀵슬롯 렌더링
+        // ==========================================
+        function getCurrentSeason() {
+            const seasonIdx = Math.floor((gameState.day - 1) / DAYS_PER_SEASON) % 4;
+            return SEASONS[seasonIdx];
+        }
+
+        function updateHUD() {
+            const season = getCurrentSeason();
+            document.getElementById('hudDayText').textContent = `${gameState.day}일차`;
+            document.getElementById('hudSeasonText').textContent = season.name;
+            document.getElementById('hudSeasonIcon').textContent = season.icon;
+
+            const hour = Math.floor(gameState.timeOfDay);
+            const min = Math.floor((gameState.timeOfDay - hour) * 60);
+            document.getElementById('hudClockText').textContent = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+            document.getElementById('hudWeatherIcon').textContent = gameState.weather === 'rain' ? '🌧️ 비' : (hour >= 6 && hour < 18 ? '☀️ 맑음' : '🌙 밤');
+
+            const rating = calculateIslandRating();
+            document.getElementById('hudStarRating').textContent = rating.stars.toFixed(1);
+            document.getElementById('hudStarBar').style.width = `${(rating.stars / 5.0) * 100}%`;
+
+            // 엔딩 달성 체크 (최초 5.0성 달성 시)
+            if (rating.stars >= 5.0 && !gameState.endingAchieved) {
+                gameState.endingAchieved = true;
+                document.getElementById('btnEndgameMenu').classList.remove('hidden');
+                openModal('endgameModal');
+                showToast('🎉 축하합니다! 5성급 에버그린 파라다이스 달성!', '👑');
+            } else if (gameState.endingAchieved) {
+                document.getElementById('btnEndgameMenu').classList.remove('hidden');
+            }
+
+            if (gameState.prestigeLevel > 0) {
+                const pb = document.getElementById('hudPrestigeBadge');
+                pb.classList.remove('hidden');
+                pb.textContent = `명예 Lv.${gameState.prestigeLevel}`;
+            }
+
+            document.getElementById('hudCoins').textContent = gameState.coins.toLocaleString();
+
+            const p = gameState.player;
+            document.getElementById('hudStaminaBar').style.width = `${(p.stamina / p.maxStamina) * 100}%`;
+            document.getElementById('hudStaminaText').textContent = `${Math.round(p.stamina)}/${p.maxStamina}`;
+
+            const buffBadge = document.getElementById('hudBuffBadge');
+            if (p.buff && p.buffTimer > 0) {
+                buffBadge.classList.remove('hidden');
+                buffBadge.textContent = `🍲 버프 (${Math.ceil(p.buffTimer)}초)`;
+            } else {
+                p.buff = null;
+                buffBadge.classList.add('hidden');
+            }
+
+            const locBadge = document.getElementById('hudLocationBadge');
+            locBadge.innerHTML = p.location === 'indoor' 
+                ? `🏠 ${HOUSE_TIERS[gameState.houseLevel - 1].name} 실내` 
+                : `🌲 무인도 야외`;
+        }
+
+        function renderMinimap() {
+            const mc = document.getElementById('minimapCanvas');
+            if (!mc) return;
+            const mctx = mc.getContext('2d');
+            const scaleX = mc.width / MAP_W;
+            const scaleY = mc.height / MAP_H;
+
+            for (let y = 0; y < MAP_H; y++) {
+                for (let x = 0; x < MAP_W; x++) {
+                    const t = gameState.outdoorTiles[y]?.[x] ?? 0;
+                    if (t === TILES.DEEP_WATER) mctx.fillStyle = '#1d7096';
+                    else if (t === TILES.WATER) mctx.fillStyle = '#38bdf8';
+                    else if (t === TILES.SAND) mctx.fillStyle = '#fde68a';
+                    else if (t === TILES.TILLED || t === TILES.TILLED_WET) mctx.fillStyle = '#92400e';
+                    else mctx.fillStyle = '#65a30d';
+                    mctx.fillRect(x * scaleX, y * scaleY, scaleX + 0.5, scaleY + 0.5);
+                }
+            }
+            // 집 위치
+            mctx.fillStyle = '#ef4444';
+            mctx.fillRect(20 * scaleX, 8 * scaleY, 3 * scaleX, 3 * scaleY);
+
+            // 플레이어 위치
+            const p = gameState.player;
+            mctx.fillStyle = '#ffffff';
+            mctx.beginPath();
+            mctx.arc((p.x / TILE_SIZE) * scaleX, (p.y / TILE_SIZE) * scaleY, 3, 0, Math.PI * 2);
+            mctx.fill();
+        }
+
+        function renderHotbar() {
+            const container = document.getElementById('hotbarContainer');
+            container.innerHTML = '';
+
+            if (gameState.placementMode) {
+                document.getElementById('btnRotateProp').classList.remove('hidden');
+                const pm = gameState.placementMode;
+                const info = pm.kind === 'prop' ? PLACEABLES[pm.id] : (pm.kind === 'machine' ? AUTOMATION_MACHINES[pm.id] : ITEMS[pm.id]);
+                const banner = document.createElement('div');
+                banner.className = 'flex items-center gap-2 px-3 py-1 bg-amber-200 rounded-xl border-2 border-amber-700 text-xs font-bold text-amber-950';
+                banner.innerHTML = `
+                    <span>${info.icon} [${info.name}] 배치 모드 (방향: ${gameState.placementRot * 90}°)</span>
+                    <button id="cancelPlaceBtn" class="bg-red-500 text-white px-2.5 py-0.5 rounded-lg">종료</button>
+                `;
+                container.appendChild(banner);
+                document.getElementById('cancelPlaceBtn').onclick = () => {
+                    gameState.placementMode = null;
+                    document.getElementById('btnRotateProp').classList.add('hidden');
+                    renderHotbar();
+                };
+                return;
+            } else {
+                document.getElementById('btnRotateProp').classList.add('hidden');
+            }
+
+            // 9칸 퀵슬롯 렌더링
+            for (let i = 0; i < 9; i++) {
+                const itemId = gameState.hotbar[i];
+                const item = itemId ? ITEMS[itemId] : null;
+                const count = itemId ? (gameState.inventory[itemId] || 0) : 0;
+                const isSelected = gameState.selectedSlot === i;
+
+                const slot = document.createElement('button');
+                slot.className = `relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-2 flex flex-col items-center justify-center transition-all flex-shrink-0 ${
+                    isSelected 
+                    ? 'bg-amber-300 border-amber-950 scale-105 shadow-md ring-2 ring-amber-500' 
+                    : 'bg-amber-100/85 border-amber-800/40 hover:bg-amber-200'
+                }`;
+
+                if (item && count > 0) {
+                    slot.innerHTML = `
+                        <span class="text-lg sm:text-2xl leading-none">${item.icon}</span>
+                        ${item.badge ? `<span class="absolute top-0.5 left-0.5 text-[8px] font-bold bg-amber-900 text-white px-1 rounded">${item.badge}</span>` : ''}
+                        ${item.type !== 'tool' ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold text-amber-950 bg-white/85 px-1 rounded leading-tight">${count}</span>` : ''}
+                        <span class="absolute top-0.5 right-1 text-[9px] text-amber-800/60 font-bold hidden sm:inline">${i + 1}</span>
+                    `;
+                    slot.title = `${item.name}: ${item.desc}`;
+                } else {
+                    gameState.hotbar[i] = null;
+                    slot.innerHTML = `<span class="text-[10px] text-amber-800/30 font-bold">${i + 1}</span>`;
+                }
+
+                slot.onclick = () => {
+                    gameState.selectedSlot = i;
+                    renderHotbar();
+                    if (item && count > 0) {
+                        if (item.type === 'food') {
+                            consumeFood(item.id);
+                        } else if (item.type === 'terraform') {
+                            gameState.placementMode = { kind: 'terraform', id: item.id };
+                            renderHotbar();
+                        } else {
+                            showToast(`${item.name} 선택됨`, item.icon);
+                        }
+                    }
+                };
+                container.appendChild(slot);
+            }
+        }
+
+        function consumeFood(foodId) {
+            const food = ITEMS[foodId];
+            if (!food || food.type !== 'food') return;
+            if (removeItem(foodId, 1)) {
+                const p = gameState.player;
+                p.stamina = Math.min(p.maxStamina, p.stamina + food.stamina);
+                p.buff = food.buff;
+                p.buffTimer = food.buff === 'all' ? 180 : 100;
+                showToast(`${food.name} 섭취! 체력 +${food.stamina} & [${food.buffName}]`, food.icon);
+                updateHUD();
+            }
+        }
+
+        // ==========================================
+        // 모달 컨텐츠 렌더링 (제작/제련/가방, 자동화, 건축, 요리, 무역, 평가/도감, 엔드게임)
+        // ==========================================
+        let currentCraftTab = 'tools';
+        function renderCraftModal() {
+            const list = document.getElementById('craftList');
+            list.innerHTML = '';
+
+            if (currentCraftTab === 'bag') {
+                const entries = Object.entries(gameState.inventory);
+                if (entries.length === 0) {
+                    list.innerHTML = '<div class="text-center text-xs text-amber-800 py-8">가방이 비어 있습니다.</div>';
+                    return;
+                }
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+                entries.forEach(([id, count]) => {
+                    const item = ITEMS[id];
+                    if (!item) return;
+                    const card = document.createElement('div');
+                    card.className = 'bg-amber-100 border border-amber-800/30 rounded-xl p-2 flex items-center justify-between gap-1.5';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-1.5 overflow-hidden">
+                            <span class="text-xl">${item.icon}</span>
+                            <div class="truncate">
+                                <div class="font-bold text-xs text-amber-950 truncate">${item.name}</div>
+                                <div class="text-[10px] text-amber-800">보유: ${count}개</div>
+                            </div>
+                        </div>
+                        <button class="equip-btn wood-btn blue px-2 py-1 text-[10px] flex-shrink-0">슬롯등록</button>
+                    `;
+                    card.querySelector('.equip-btn').onclick = () => {
+                        gameState.hotbar[gameState.selectedSlot] = id;
+                        renderHotbar();
+                        showToast(`${item.name}을(를) ${gameState.selectedSlot + 1}번 퀵슬롯에 등록했습니다.`, item.icon);
+                    };
+                    grid.appendChild(card);
+                });
+                list.appendChild(grid);
+                return;
+            }
+
+            if (currentCraftTab === 'tools') {
+                TOOL_RECIPES.forEach(rec => {
+                    if (rec.endgame && !gameState.endingAchieved) return;
+                    const item = ITEMS[rec.result];
+                    const owned = (gameState.inventory[rec.result] || 0) > 0;
+                    const ok = canAfford(rec.cost) && !owned;
+                    const row = document.createElement('div');
+                    row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl w-10 h-10 bg-amber-200 rounded-lg flex items-center justify-center relative">
+                                ${item.icon}<span class="absolute -top-1 -right-1 text-[9px] bg-amber-900 text-white px-1 rounded">${item.badge}</span>
+                            </span>
+                            <div>
+                                <div class="font-bold text-sm text-amber-950">${item.name}</div>
+                                <div class="text-[11px] text-amber-800">${item.desc}</div>
+                                <div class="text-[11px] font-bold mt-0.5">${formatCost(rec.cost)}</div>
+                            </div>
+                        </div>
+                        <button class="do-craft wood-btn ${ok ? 'green' : 'gray'} px-3 py-1.5 text-xs" ${!ok ? 'disabled' : ''}>
+                            ${owned ? '보유중' : '강화 제작'}
+                        </button>
+                    `;
+                    if (ok) {
+                        row.querySelector('.do-craft').onclick = () => {
+                            payCost(rec.cost);
+                            addItem(rec.result, 1);
+                            showToast(`${item.name} 제작 완료!`, item.icon);
+                            renderCraftModal();
+                            syncWorldToCloud();
+                        };
+                    }
+                    list.appendChild(row);
+                });
+            } else {
+                // 제련 및 가공품
+                SMELT_RECIPES.forEach(rec => {
+                    const item = ITEMS[rec.result];
+                    const ok = canAfford(rec.cost);
+                    const row = document.createElement('div');
+                    row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl w-10 h-10 bg-amber-200 rounded-lg flex items-center justify-center">${item.icon}</span>
+                            <div>
+                                <div class="font-bold text-sm text-amber-950">${item.name} <span class="text-emerald-700">x${rec.count}</span></div>
+                                <div class="text-[11px] text-amber-800">${item.desc}</div>
+                                <div class="text-[11px] font-bold mt-0.5">${formatCost(rec.cost)}</div>
+                            </div>
+                        </div>
+                        <button class="do-smelt wood-btn ${ok ? 'green' : 'gray'} px-3 py-1.5 text-xs" ${!ok ? 'disabled' : ''}>제련/가공</button>
+                    `;
+                    if (ok) {
+                        row.querySelector('.do-smelt').onclick = () => {
+                            payCost(rec.cost);
+                            addItem(rec.result, rec.count);
+                            showToast(`${item.name} ${rec.count}개 생산 완료!`, item.icon);
+                            renderCraftModal();
+                        };
+                    }
+                    list.appendChild(row);
+                });
+            }
+        }
+
+        function renderAutoModal() {
+            // 중앙 물류 창고 현황 업데이트
+            const storageBox = document.getElementById('autoStorageItems');
+            const entries = Object.entries(gameState.autoStorage);
+            const totalItems = entries.reduce((acc, [, v]) => acc + v, 0);
+            document.getElementById('autoStorageCount').textContent = `${totalItems}개 보관중`;
+
+            const autoSellBtn = document.getElementById('btnToggleAutoSell');
+            autoSellBtn.textContent = `자동판매: ${gameState.autoSellEnabled ? 'ON (즉시 코인화)' : 'OFF'}`;
+            autoSellBtn.className = `wood-btn ${gameState.autoSellEnabled ? 'gold' : 'gray'} px-2.5 py-1 text-xs`;
+
+            if (entries.length === 0) {
+                storageBox.innerHTML = '<span class="text-sky-700/80">현재 창고가 비어 있습니다. 아래 자동화 기계를 섬에 설치해보세요!</span>';
+            } else {
+                storageBox.innerHTML = entries.map(([id, cnt]) => {
+                    const it = ITEMS[id];
+                    return `<span class="bg-white px-2 py-0.5 rounded-lg border border-sky-400 font-bold">${it?.icon || '📦'} ${it?.name || id} x${cnt}</span>`;
+                }).join('');
+            }
+
+            // 자동화 기계 제작 & 즉시 배치 목록
+            const list = document.getElementById('autoMachineList');
+            list.innerHTML = '';
+            Object.values(AUTOMATION_MACHINES).forEach(m => {
+                const ok = canAfford(m.cost) && gameState.player.location === 'outdoor';
+                const row = document.createElement('div');
+                row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl w-10 h-10 bg-sky-200 rounded-lg flex items-center justify-center border border-sky-500/40">${m.icon}</span>
+                        <div>
+                            <div class="font-bold text-sm text-amber-950">${m.name} <span class="text-[10px] text-indigo-700">(섬평가 +${m.score})</span></div>
+                            <div class="text-[11px] text-amber-800">${m.desc}</div>
+                            <div class="text-[11px] font-bold mt-0.5">${formatCost(m.cost)}</div>
+                        </div>
+                    </div>
+                    <button class="place-machine wood-btn ${ok ? 'blue' : 'gray'} px-3 py-1.5 text-xs flex-shrink-0" ${!ok ? 'disabled' : ''}>
+                        제작 후 배치
+                    </button>
+                `;
+                if (ok) {
+                    row.querySelector('.place-machine').onclick = () => {
+                        gameState.placementMode = { kind: 'machine', id: m.id };
+                        gameState.placementRot = 0;
+                        closeAllModals();
+                        renderHotbar();
+                        showToast(`야외의 원하는 타일을 클릭해 [${m.name}]을(를) 설치하세요!`, m.icon);
+                    };
+                }
+                list.appendChild(row);
+            });
+        }
+
+        let currentBuildTab = 'house';
+        function renderBuildModal() {
+            const list = document.getElementById('buildList');
+            list.innerHTML = '';
+
+            if (currentBuildTab === 'house') {
+                HOUSE_TIERS.forEach(tier => {
+                    const isCur = gameState.houseLevel === tier.level;
+                    const isNext = gameState.houseLevel + 1 === tier.level;
+                    const isDone = gameState.houseLevel > tier.level;
+                    const ok = isNext && canAfford(tier.cost);
+
+                    const row = document.createElement('div');
+                    row.className = `border-2 rounded-xl p-3 flex items-center justify-between gap-2 ${isCur ? 'bg-emerald-100 border-emerald-600' : 'bg-amber-100/80 border-amber-800/30'}`;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">${tier.icon}</span>
+                            <div>
+                                <div class="font-jua text-base text-amber-950">Lv.${tier.level} ${tier.name}</div>
+                                <div class="text-xs text-amber-800">${tier.desc}</div>
+                                ${tier.cost && !isDone && !isCur ? `<div class="text-xs font-bold mt-1">${formatCost(tier.cost)}</div>` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            ${isCur ? '<span class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">현재 저택</span>' : ''}
+                            ${isDone ? '<span class="text-xs text-amber-700 font-bold">완료됨</span>' : ''}
+                            ${isNext ? `<button class="upg-house wood-btn ${ok ? 'green' : 'gray'} px-3 py-1.5 text-xs" ${!ok ? 'disabled' : ''}>증축하기</button>` : ''}
+                            ${!isCur && !isDone && !isNext ? '<span class="text-xs text-gray-500">잠김</span>' : ''}
+                        </div>
+                    `;
+                    if (ok) {
+                        row.querySelector('.upg-house').onclick = () => {
+                            payCost(tier.cost);
+                            gameState.houseLevel = tier.level;
+                            showToast(`집이 [${tier.name}](으)로 증축되었습니다!`, '🏰');
+                            renderBuildModal();
+                            updateHUD();
+                            syncWorldToCloud();
+                        };
+                    }
+                    list.appendChild(row);
+                });
+            } else if (currentBuildTab === 'terraform') {
+                const terraIds = ['block_landfill', 'block_canal', 'block_stonepath', 'block_wooddeck'];
+                terraIds.forEach(tid => {
+                    const item = ITEMS[tid];
+                    const have = gameState.inventory[tid] || 0;
+                    const row = document.createElement('div');
+                    row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl w-10 h-10 bg-amber-200 rounded-lg flex items-center justify-center">${item.icon}</span>
+                            <div>
+                                <div class="font-bold text-sm text-amber-950">${item.name} (보유: ${have}개)</div>
+                                <div class="text-[11px] text-amber-800">${item.desc}</div>
+                            </div>
+                        </div>
+                        <button class="use-terra wood-btn ${have > 0 ? 'blue' : 'gray'} px-3 py-1.5 text-xs" ${have <= 0 ? 'disabled' : ''}>
+                            지형 편집 시작
+                        </button>
+                    `;
+                    if (have > 0) {
+                        row.querySelector('.use-terra').onclick = () => {
+                            gameState.placementMode = { kind: 'terraform', id: tid };
+                            closeAllModals();
+                            renderHotbar();
+                            showToast(`[${item.name}] 사용 모드! 대상 타일을 클릭하세요.`, item.icon);
+                        };
+                    }
+                    list.appendChild(row);
+                });
+            } else {
+                const filtered = Object.values(PLACEABLES).filter(p => p.cat === currentBuildTab);
+                const locOk = (currentBuildTab === 'exterior' && gameState.player.location === 'outdoor') ||
+                              (currentBuildTab === 'interior' && gameState.player.location === 'indoor');
+
+                if (!locOk) {
+                    const warn = document.createElement('div');
+                    warn.className = 'bg-amber-200 text-amber-950 p-2 rounded-xl text-xs font-bold text-center mb-2';
+                    warn.textContent = currentBuildTab === 'interior' 
+                        ? '💡 실내 가구는 집 안에 들어간 상태에서만 배치할 수 있습니다!' 
+                        : '💡 야외 조경은 섬 야외에서만 배치할 수 있습니다!';
+                    list.appendChild(warn);
+                }
+
+                filtered.forEach(prop => {
+                    const ok = canAfford(prop.cost) && locOk;
+                    const row = document.createElement('div');
+                    row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl w-10 h-10 bg-amber-200 rounded-lg flex items-center justify-center">${prop.icon}</span>
+                            <div>
+                                <div class="font-bold text-sm text-amber-950">${prop.name} <span class="text-[10px] text-emerald-700">+${prop.score}점</span></div>
+                                <div class="text-[11px] font-bold mt-0.5">${formatCost(prop.cost)}</div>
+                            </div>
+                        </div>
+                        <button class="place-prop wood-btn ${ok ? 'blue' : 'gray'} px-3 py-1.5 text-xs" ${!ok ? 'disabled' : ''}>배치하기</button>
+                    `;
+                    if (ok) {
+                        row.querySelector('.place-prop').onclick = () => {
+                            gameState.placementMode = { kind: 'prop', id: prop.id };
+                            gameState.placementRot = 0;
+                            closeAllModals();
+                            renderHotbar();
+                            showToast(`원하는 위치 클릭 시 설치! (R키로 회전)`, prop.icon);
+                        };
+                    }
+                    list.appendChild(row);
+                });
+            }
+        }
+
+        function renderCookModal() {
+            const list = document.getElementById('cookList');
+            list.innerHTML = '';
+            COOK_RECIPES.forEach(rec => {
+                const food = ITEMS[rec.result];
+                const ok = canAfford(rec.cost);
+                const row = document.createElement('div');
+                row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl w-10 h-10 bg-orange-200 rounded-lg flex items-center justify-center">${food.icon}</span>
+                        <div>
+                            <div class="font-bold text-sm text-amber-950">${food.name}</div>
+                            <div class="text-[11px] text-emerald-700 font-bold">${food.desc}</div>
+                            <div class="text-[11px] font-bold mt-0.5">${formatCost(rec.cost)}</div>
+                        </div>
+                    </div>
+                    <button class="do-cook wood-btn ${ok ? 'green' : 'gray'} px-3 py-1.5 text-xs" ${!ok ? 'disabled' : ''}>요리하기</button>
+                `;
+                if (ok) {
+                    row.querySelector('.do-cook').onclick = () => {
+                        payCost(rec.cost);
+                        addItem(rec.result, 1);
+                        gameState.stats.cooked++;
+                        showToast(`${food.name} 요리 완성! 퀵슬롯을 눌러 섭취하세요.`, food.icon);
+                        renderCookModal();
+                    };
+                }
+                list.appendChild(row);
+            });
+        }
+
+        function renderTradeModal() {
+            // VIP 수출 계약 렌더링
+            const vip = gameState.vipContract;
+            const vipItem = ITEMS[vip.itemId];
+            const haveVip = gameState.inventory[vip.itemId] || 0;
+            const canVip = haveVip >= vip.count;
+            const vipBox = document.getElementById('vipContractBox');
+            vipBox.innerHTML = `
+                <div>
+                    <div class="font-jua text-sm text-amber-950">👑 오늘의 VIP 무역선 특별 납품 계약</div>
+                    <div class="text-xs text-amber-900">요구 품목: <strong>${vipItem.icon} ${vipItem.name} ${haveVip}/${vip.count}개</strong> → 보상: 🪙${vip.rewardCoins} + 🔮고대파편 ${vip.rewardShards}개</div>
+                </div>
+                <button id="btnFulfillVip" class="wood-btn ${canVip ? 'gold' : 'gray'} px-3 py-1.5 text-xs" ${!canVip ? 'disabled' : ''}>납품 완료</button>
+            `;
+            if (canVip) {
+                document.getElementById('btnFulfillVip').onclick = () => {
+                    removeItem(vip.itemId, vip.count);
+                    gameState.coins += vip.rewardCoins;
+                    addItem('ancient_shard', vip.rewardShards);
+                    gameState.stats.dailyEarned += vip.rewardCoins;
+                    // 다음 계약 랜덤 갱신
+                    const pool = ['crop_strawberry', 'crop_pumpkin', 'crop_goldapple', 'fish_tuna', 'iron_bar', 'gold_bar'];
+                    const nextId = pool[Math.floor(Math.random() * pool.length)];
+                    gameState.vipContract = { itemId: nextId, count: 4, rewardCoins: ITEMS[nextId].sell * 7, rewardShards: 1 };
+                    showToast('VIP 특별 납품 성공! 막대한 보상 획득!', '👑');
+                    renderTradeModal();
+                    updateHUD();
+                };
+            }
+
+            // 구매 목록
+            const buyList = document.getElementById('shopBuyList');
+            buyList.innerHTML = '';
+            Object.values(ITEMS).filter(i => i.type === 'seed').forEach(seed => {
+                const canBuy = gameState.coins >= seed.buy;
+                const row = document.createElement('div');
+                row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2 flex items-center justify-between gap-1';
+                row.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xl">${seed.icon}</span>
+                        <div>
+                            <div class="font-bold text-xs text-amber-950">${seed.name}</div>
+                            <div class="text-[10px] text-amber-800">🪙 ${seed.buy} 코인</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-1">
+                        <button class="buy-1 wood-btn ${canBuy ? 'green' : 'gray'} px-2 py-1 text-[11px]" ${!canBuy ? 'disabled' : ''}>1개</button>
+                        <button class="buy-5 wood-btn ${gameState.coins >= seed.buy * 5 ? 'blue' : 'gray'} px-2 py-1 text-[11px]" ${gameState.coins < seed.buy * 5 ? 'disabled' : ''}>5개</button>
+                    </div>
+                `;
+                if (canBuy) {
+                    row.querySelector('.buy-1').onclick = () => {
+                        gameState.coins -= seed.buy;
+                        addItem(seed.id, 1);
+                        renderTradeModal();
+                        updateHUD();
+                    };
+                }
+                if (gameState.coins >= seed.buy * 5) {
+                    row.querySelector('.buy-5').onclick = () => {
+                        gameState.coins -= seed.buy * 5;
+                        addItem(seed.id, 5);
+                        renderTradeModal();
+                        updateHUD();
+                    };
+                }
+                buyList.appendChild(row);
+            });
+
+            // 판매 목록
+            const sellList = document.getElementById('shopSellList');
+            sellList.innerHTML = '';
+            const sellables = Object.keys(gameState.inventory)
+                .map(id => ITEMS[id])
+                .filter(i => i && i.sell && i.type !== 'tool');
+
+            if (sellables.length === 0) {
+                sellList.innerHTML = '<div class="text-xs text-amber-800/70 text-center py-6">판매할 수확물, 물고기, 가공품이 없습니다.</div>';
+            } else {
+                sellables.forEach(item => {
+                    const count = gameState.inventory[item.id];
+                    const mult = 1 + gameState.prestigeLevel * 0.2;
+                    const unitPrice = Math.round(item.sell * mult);
+                    const row = document.createElement('div');
+                    row.className = 'bg-amber-100/90 border border-amber-800/30 rounded-xl p-2 flex items-center justify-between gap-1';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xl">${item.icon}</span>
+                            <div>
+                                <div class="font-bold text-xs text-amber-950">${item.name} (${count})</div>
+                                <div class="text-[10px] text-emerald-700 font-bold">개당 🪙 ${unitPrice}</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1">
+                            <button class="sell-1 wood-btn px-2 py-1 text-[11px]">1개</button>
+                            <button class="sell-all wood-btn blue px-2 py-1 text-[11px]">모두</button>
+                        </div>
+                    `;
+                    row.querySelector('.sell-1').onclick = () => {
+                        removeItem(item.id, 1);
+                        gameState.coins += unitPrice;
+                        gameState.stats.dailyEarned += unitPrice;
+                        renderTradeModal();
+                        updateHUD();
+                    };
+                    row.querySelector('.sell-all').onclick = () => {
+                        const total = unitPrice * count;
+                        removeItem(item.id, count);
+                        gameState.coins += total;
+                        gameState.stats.dailyEarned += total;
+                        showToast(`일괄 판매 +${total} 코인!`, '💰');
+                        renderTradeModal();
+                        updateHUD();
+                    };
+                    sellList.appendChild(row);
+                });
+            }
+        }
+
+        let currentEvalTab = 'rating';
+        function renderEvalModal() {
+            const box = document.getElementById('evalContent');
+            box.innerHTML = '';
+
+            if (currentEvalTab === 'rating') {
+                const r = calculateIslandRating();
+                box.innerHTML = `
+                    <div class="bg-amber-100 border-2 border-amber-700/40 rounded-xl p-4 text-center">
+                        <div class="text-xs font-bold text-amber-800">에버그린 섬 종합 브랜드 평가</div>
+                        <div class="font-jua text-3xl text-amber-950 my-1">⭐ ${r.stars.toFixed(1)} / 5.0</div>
+                        <div class="text-xs text-emerald-700 font-bold">종합 평가 점수: ${r.totalScore} / 2,500점</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-white/80 p-2.5 rounded-xl border border-amber-800/20">🏠 <strong>저택 및 건축:</strong> ${r.houseScore}점</div>
+                        <div class="bg-white/80 p-2.5 rounded-xl border border-amber-800/20">⛲ <strong>실내외 조경/가구:</strong> ${r.propScore}점</div>
+                        <div class="bg-white/80 p-2.5 rounded-xl border border-amber-800/20">⚙️ <strong>자동화 공학 수준:</strong> ${r.autoScore}점</div>
+                        <div class="bg-white/80 p-2.5 rounded-xl border border-amber-800/20">🌲 <strong>자연 생태 & 도감:</strong> ${r.natureScore + r.dexScore}점</div>
+                    </div>
+                    <div class="text-xs text-amber-900 bg-amber-200/70 p-2.5 rounded-xl">
+                        💡 <strong>Tip:</strong> 5.0성을 달성하면 감동적인 엔딩 이벤트와 함께 <strong>[낙원/유적]</strong> 무한 확장 모드가 개방됩니다!
+                    </div>
+                `;
+            } else if (currentEvalTab === 'quests') {
+                QUESTS.forEach(q => {
+                    const claimed = gameState.claimedQuests.includes(q.id);
+                    const done = q.check(gameState);
+                    const row = document.createElement('div');
+                    row.className = `border-2 rounded-xl p-3 flex items-center justify-between gap-2 ${
+                        claimed ? 'bg-gray-200/70 border-gray-400 opacity-70' : (done ? 'bg-emerald-100 border-emerald-600' : 'bg-amber-100/80 border-amber-800/30')
+                    }`;
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-jua text-sm text-amber-950">${claimed ? '✅' : (done ? '🎁' : '📌')} ${q.title}</div>
+                            <div class="text-xs text-amber-800">${q.desc}</div>
+                        </div>
+                        ${claimed ? '<span class="text-xs font-bold text-gray-600">완료됨</span>' : 
+                          `<button class="claim-q wood-btn ${done ? 'green' : 'gray'} px-3 py-1 text-xs" ${!done ? 'disabled' : ''}>보상 수령</button>`}
+                    `;
+                    if (done && !claimed) {
+                        row.querySelector('.claim-q').onclick = () => {
+                            gameState.claimedQuests.push(q.id);
+                            if (q.reward.coins) gameState.coins += q.reward.coins;
+                            Object.entries(q.reward).forEach(([k, v]) => {
+                                if (k !== 'coins') addItem(k, v);
+                            });
+                            showToast('마일스톤 보상 수령 완료!', '🎉');
+                            renderEvalModal();
+                            updateHUD();
+                        };
+                    }
+                    box.appendChild(row);
+                });
+            } else {
+                // 통합 수집 도감
+                const allKeys = Object.keys(ITEMS);
+                const found = gameState.discoveredItems.length;
+                const header = document.createElement('div');
+                header.className = 'text-xs font-bold text-amber-950 bg-amber-200 px-3 py-1.5 rounded-xl flex justify-between';
+                header.innerHTML = `<span>📖 통합 도감 수집률: ${found} / ${allKeys.length}종 (${Math.round((found/allKeys.length)*100)}%)</span><span>수집 1종당 섬 평가 +6점</span>`;
+                box.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-4 sm:grid-cols-6 gap-1.5 mt-2';
+                allKeys.forEach(k => {
+                    const it = ITEMS[k];
+                    const isFound = gameState.discoveredItems.includes(k);
+                    const cell = document.createElement('div');
+                    cell.className = `p-1.5 rounded-lg border text-center ${isFound ? 'bg-white border-amber-700/40' : 'bg-amber-950/15 border-transparent opacity-50'}`;
+                    cell.innerHTML = `
+                        <div class="text-xl">${isFound ? it.icon : '❓'}</div>
+                        <div class="text-[10px] font-bold truncate text-amber-950">${isFound ? it.name : '미발견'}</div>
+                    `;
+                    grid.appendChild(cell);
+                });
+                box.appendChild(grid);
+            }
+        }
+
+        function renderEndgameModal() {
+            const box = document.getElementById('endgameContent');
+            const prestigeCost = (gameState.prestigeLevel + 1) * 3000;
+            const canPrestige = gameState.coins >= prestigeCost && (gameState.inventory.ancient_shard || 0) >= 2;
+
+            box.innerHTML = `
+                <div class="bg-gradient-to-r from-purple-900 to-indigo-900 text-white rounded-xl p-4 text-center shadow">
+                    <div class="text-3xl mb-1">👑 에버그린 파라다이스 선포 완료!</div>
+                    <p class="text-xs text-purple-200 leading-relaxed">
+                        황무지였던 무인도가 전 세계 여행자들이 꿈꾸는 지상낙원으로 거듭났습니다!<br>
+                        이제 엔딩 이후의 전설 콘텐츠와 무한 프레스티지를 통해 끝없이 섬을 발전시켜 보세요.
+                    </p>
+                </div>
+
+                <div class="bg-amber-100 border-2 border-purple-700/40 rounded-xl p-3">
+                    <div class="font-jua text-base text-purple-950 flex justify-between items-center">
+                        <span>🌟 섬 명예 프레스티지 (현재 Lv.${gameState.prestigeLevel})</span>
+                        <span class="text-xs bg-purple-700 text-white px-2 py-0.5 rounded-full">판매가 +${gameState.prestigeLevel * 20}% 보너스</span>
+                    </div>
+                    <p class="text-xs text-amber-900 mt-1 mb-2">
+                        섬을 초기화하지 않고 유지한 채 명예 등급을 올립니다! 등급당 모든 무역선 판매가 +20% 영구 증가 및 낚시·채굴 행운이 대폭 상승합니다.
+                    </p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold">비용: 🪙${prestigeCost.toLocaleString()} + 🔮고대파편 2개</span>
+                        <button id="btnDoPrestige" class="wood-btn purple px-3 py-1.5 text-xs" ${!canPrestige ? 'disabled' : ''}>명예 승급하기</button>
+                    </div>
+                </div>
+
+                <div class="bg-amber-100 border border-amber-800/30 rounded-xl p-3 text-xs space-y-1.5">
+                    <div class="font-jua text-sm text-amber-950">🔓 엔딩 이후 해금된 특전 목록</div>
+                    <div>• <strong>[제작/제련]</strong> 탭에서 최강의 <strong>미스릴 전설 도구 4종</strong> 제작 가능!</div>
+                    <div>• <strong>[건축/조경]</strong> 탭에서 <strong>고대 수호신 제단</strong> 및 <strong>천공의 미스릴 성채(Lv.6)</strong> 건설 가능!</div>
+                    <div>• 해안가 낚시 시 <strong>심해의 고대어</strong> 및 <strong>고대 유물 파편</strong> 출현율 대폭 증가!</div>
+                </div>
+            `;
+
+            if (canPrestige) {
+                document.getElementById('btnDoPrestige').onclick = () => {
+                    gameState.coins -= prestigeCost;
+                    removeItem('ancient_shard', 2);
+                    gameState.prestigeLevel++;
+                    showToast(`명예 프레스티지 Lv.${gameState.prestigeLevel} 달성! 판매 수익 +20% 영구 증가!`, '👑');
+                    renderEndgameModal();
+                    updateHUD();
+                };
+            }
+        }
+
+        // ==========================================
+        // 낚시 미니게임 시스템
+        // ==========================================
+        let fishingState = {
+            active: false,
+            cursorPos: 0,
+            dir: 1,
+            hitStart: 35,
+            hitWidth: 30
+        };
+
+        function startFishingMinigame() {
+            const eq = ITEMS[gameState.hotbar[gameState.selectedSlot]];
+            const tier = eq?.tier || 1;
+            fishingState.active = true;
+            fishingState.cursorPos = 0;
+            fishingState.dir = 1;
+            fishingState.hitWidth = Math.min(48, 24 + tier * 4);
+            fishingState.hitStart = 20 + Math.random() * (60 - fishingState.hitWidth);
+
+            document.getElementById('fishHitZone').style.left = `${fishingState.hitStart}%`;
+            document.getElementById('fishHitZone').style.width = `${fishingState.hitWidth}%`;
+            document.getElementById('fishingOverlay').classList.remove('hidden');
+        }
+
+        function resolveFishing() {
+            if (!fishingState.active) return;
+            fishingState.active = false;
+            document.getElementById('fishingOverlay').classList.add('hidden');
+
+            const c = fishingState.cursorPos;
+            const success = c >= fishingState.hitStart && c <= (fishingState.hitStart + fishingState.hitWidth);
+            if (!success) {
+                showToast('아쉽다! 물고기가 미끼만 먹고 도망갔습니다.', '💨');
+                return;
+            }
+
+            const eq = ITEMS[gameState.hotbar[gameState.selectedSlot]];
+            const tier = eq?.tier || 1;
+            const rainBonus = gameState.weather === 'rain' ? 0.15 : 0;
+            const luckBonus = (gameState.player.buff === 'luck' || gameState.player.buff === 'all') ? 0.2 : 0;
+            const r = Math.random() + (tier * 0.06) + rainBonus + luckBonus;
+
+            gameState.stats.fished++;
+            if (r > 1.15 && (gameState.endingAchieved || tier >= 5)) {
+                addItem('fish_leviathan', 1);
+                addItem('ancient_shard', 1);
+                showToast('대박!! 전설의 [심해의 고대어]와 유물 파편을 낚았습니다!', '🐋');
+            } else if (r > 0.92) {
+                addItem('fish_goldcarp', 1);
+                showToast('행운의 [황금 비단잉어]를 낚았습니다!', '🐡');
+            } else if (r > 0.68) {
+                addItem('fish_tuna', 1);
+                showToast('커다란 [참다랑어]를 낚았습니다!', '🐬');
+            } else if (r > 0.4) {
+                addItem('fish_salmon', 1);
+                showToast('싱싱한 [연어]를 낚았습니다!', '🐠');
+            } else {
+                addItem('fish_sardine', 1);
+                showToast('[은빛 정어리]를 낚았습니다!', '🐟');
+            }
+        }
+
+        document.getElementById('btnFishReel').addEventListener('click', resolveFishing);
+
+        // ==========================================
+        // 타일 상호작용 (채집, 농사, 낚시, 배치, 철거, 실내진입, 취침)
+        // ==========================================
+        function getTargetTileCoords() {
+            const p = gameState.player;
+            const cx = Math.floor((p.x + TILE_SIZE * 0.5) / TILE_SIZE);
+            const cy = Math.floor((p.y + TILE_SIZE * 0.5) / TILE_SIZE);
+            let tx = cx, ty = cy;
+            if (p.dir === 'up') ty -= 1;
+            else if (p.dir === 'down') ty += 1;
+            else if (p.dir === 'left') tx -= 1;
+            else if (p.dir === 'right') tx += 1;
+            return { tx, ty };
+        }
+
+        function interactAtTile(tx, ty) {
+            if (fishingState.active) {
+                resolveFishing();
+                return;
+            }
+
+            const p = gameState.player;
+            p.swingTimer = 12;
+
+            // 1. 배치 및 지형 편집 모드 처리
+            if (gameState.placementMode) {
+                const pm = gameState.placementMode;
+                const key = `${tx},${ty}`;
+                const objMap = p.location === 'indoor' ? gameState.indoorObjects : gameState.outdoorObjects;
+
+                if (pm.kind === 'terraform') {
+                    if (p.location !== 'outdoor') return;
+                    if (tx < 1 || tx >= MAP_W - 1 || ty < 1 || ty >= MAP_H - 1) return;
+                    const curTile = gameState.outdoorTiles[ty][tx];
+
+                    if (pm.id === 'block_landfill') {
+                        if (curTile === TILES.WATER || curTile === TILES.DEEP_WATER) {
+                            if (removeItem('block_landfill', 1)) {
+                                gameState.outdoorTiles[ty][tx] = TILES.GRASS;
+                                showToast('바다를 메워 섬 영토를 확장했습니다!', '🏝️');
+                                syncWorldToCloud();
+                            }
+                        } else showToast('물 타일에만 매립토를 사용할 수 있습니다!', '⚠️');
+                    } else if (pm.id === 'block_canal') {
+                        if ((curTile === TILES.GRASS || curTile === TILES.SAND) && !objMap[key]) {
+                            if (removeItem('block_canal', 1)) {
+                                gameState.outdoorTiles[ty][tx] = TILES.WATER;
+                                showToast('수로/연못을 굴착했습니다!', '💧');
+                                syncWorldToCloud();
+                            }
+                        } else showToast('비어있는 풀밭이나 모래밭만 팔 수 있습니다!', '⚠️');
+                    } else if (pm.id === 'block_stonepath' || pm.id === 'block_wooddeck') {
+                        if (curTile === TILES.GRASS || curTile === TILES.SAND) {
+                            if (removeItem(pm.id, 1)) {
+                                gameState.outdoorTiles[ty][tx] = pm.id === 'block_stonepath' ? TILES.STONE_PATH : TILES.WOOD_DECK;
+                                showToast('바닥재를 포장했습니다!', '✨');
+                                syncWorldToCloud();
+                            }
+                        }
+                    }
+                    if (!gameState.inventory[pm.id]) {
+                        gameState.placementMode = null;
+                        renderHotbar();
+                    }
+                    return;
+                }
+
+                // 가구 / 조경 / 자동화 기계 배치
+                if (p.location === 'outdoor') {
+                    if (tx < 2 || tx >= MAP_W - 2 || ty < 2 || ty >= MAP_H - 2) return;
+                    const t = gameState.outdoorTiles[ty][tx];
+                    if (t === TILES.WATER || t === TILES.DEEP_WATER) {
+                        showToast('물 위에는 설치할 수 없습니다!', '⚠️');
+                        return;
+                    }
+                } else {
+                    if (tx < 1 || tx >= INDOOR_W - 1 || ty < 1 || ty >= INDOOR_H - 2) return;
+                }
+
+                if (objMap[key]) {
+                    showToast('이미 다른 오브젝트가 배치되어 있습니다!', '⚠️');
+                    return;
+                }
+
+                if (pm.kind === 'prop') {
+                    const prop = PLACEABLES[pm.id];
+                    if (canAfford(prop.cost)) {
+                        payCost(prop.cost);
+                        objMap[key] = { type: 'prop', propId: prop.id, rot: gameState.placementRot };
+                        gameState.stats.placed++;
+                        showToast(`[${prop.name}] 설치 완료!`, prop.icon);
+                        gameState.placementMode = null;
+                        renderHotbar();
+                        updateHUD();
+                        syncWorldToCloud();
+                    }
+                } else if (pm.kind === 'machine') {
+                    const m = AUTOMATION_MACHINES[pm.id];
+                    if (canAfford(m.cost)) {
+                        payCost(m.cost);
+                        objMap[key] = { type: 'machine', machineId: m.id, timer: 0 };
+                        gameState.stats.machines++;
+                        showToast(`[${m.name}] 가동 시작!`, m.icon);
+                        gameState.placementMode = null;
+                        renderHotbar();
+                        updateHUD();
+                        syncWorldToCloud();
+                    }
+                }
+                return;
+            }
+
+            const eqId = gameState.hotbar[gameState.selectedSlot];
+            const eq = eqId ? ITEMS[eqId] : null;
+
+            // 음식 즉시 섭취
+            if (eq?.type === 'food') {
+                consumeFood(eq.id);
+                return;
+            }
+
+            // 2. 실내 상호작용
+            if (p.location === 'indoor') {
+                if ((tx === 7 || tx === 8) && ty >= INDOOR_H - 1) {
+                    p.location = 'outdoor';
+                    p.x = 21 * TILE_SIZE;
+                    p.y = 12.5 * TILE_SIZE;
+                    updateHUD();
+                    showToast('무인도 야외로 나왔습니다.', '🌲');
+                    return;
+                }
+                const key = `${tx},${ty}`;
+                const obj = gameState.indoorObjects[key];
+                if (obj && obj.type === 'prop') {
+                    // 삽으로 가구 철거
+                    if (eq?.toolType === 'shovel') {
+                        const prop = PLACEABLES[obj.propId];
+                        if (prop?.cost) {
+                            Object.entries(prop.cost).forEach(([k, v]) => {
+                                if (k !== 'coins') addItem(k, Math.max(1, Math.floor(v * 0.8)));
+                            });
+                        }
+                        delete gameState.indoorObjects[key];
+                        showToast(`[${prop?.name}] 철거 및 자재 회수 완료!`, '🥄');
+                        updateHUD();
+                        syncWorldToCloud();
+                        return;
+                    }
+                    if (obj.propId === 'bed_cozy' || obj.propId === 'bed_royal') {
+                        sleepUntilNextMorning();
+                    } else if (obj.propId === 'kitchen_stove') {
+                        openModal('cookModal');
+                    } else {
+                        showToast(`${PLACEABLES[obj.propId].name}입니다.`, PLACEABLES[obj.propId].icon);
+                    }
+                }
+                return;
+            }
+
+            // 3. 야외: 저택 입구 진입 (20~22, 10~11)
+            if ((tx >= 20 && tx <= 22) && (ty >= 10 && ty <= 11)) {
+                p.location = 'indoor';
+                p.x = 7.5 * TILE_SIZE;
+                p.y = 11.2 * TILE_SIZE;
+                updateHUD();
+                showToast(`${HOUSE_TIERS[gameState.houseLevel - 1].name} 실내로 들어왔습니다.`, '🏠');
+                return;
+            }
+
+            // 4. 야외: 남쪽 무역선 (19~22, 28~30)
+            if ((tx >= 19 && tx <= 22) && ty >= 28) {
+                openModal('tradeModal');
+                return;
+            }
+
+            if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return;
+            const key = `${tx},${ty}`;
+            const obj = gameState.outdoorObjects[key];
+            const tile = gameState.outdoorTiles[ty][tx];
+
+            // 5. 낚싯대 사용 (물 타일 클릭 시)
+            if (eq?.toolType === 'rod' && (tile === TILES.WATER || tile === TILES.DEEP_WATER)) {
+                if (!useStamina(3)) return;
+                startFishingMinigame();
+                return;
+            }
+
+            // 6. 삽으로 배치물/기계/포장도로 철거
+            if (eq?.toolType === 'shovel') {
+                if (obj && (obj.type === 'prop' || obj.type === 'machine')) {
+                    const info = obj.type === 'prop' ? PLACEABLES[obj.propId] : AUTOMATION_MACHINES[obj.machineId];
+                    if (info?.cost) {
+                        Object.entries(info.cost).forEach(([k, v]) => {
+                            if (k !== 'coins') addItem(k, Math.max(1, Math.floor(v * 0.8)));
+                        });
+                    }
+                    delete gameState.outdoorObjects[key];
+                    showToast(`[${info?.name}] 철거 및 자재 회수!`, '🥄');
+                    updateHUD();
+                    syncWorldToCloud();
+                    return;
+                }
+                if (tile === TILES.TILLED || tile === TILES.TILLED_WET || tile === TILES.STONE_PATH || tile === TILES.WOOD_DECK) {
+                    gameState.outdoorTiles[ty][tx] = TILES.GRASS;
+                    showToast('지면을 기본 풀밭으로 복구했습니다.', '🥄');
+                    syncWorldToCloud();
+                    return;
+                }
+            }
+
+            // 7. 오브젝트 상호작용 (작물 수확, 벌목, 채광, 조개/열매)
+            const gatherBuff = (p.buff === 'gather' || p.buff === 'all') ? 1 : 0;
+            const luckMult = (p.buff === 'luck' || p.buff === 'all') ? 2 : 1;
+
+            if (obj) {
+                if (obj.type === 'crop') {
+                    const cInfo = CROPS[obj.cropType];
+                    if (obj.growth >= cInfo.growTime) {
+                        const qty = 1 * luckMult;
+                        addItem(cInfo.harvest, qty);
+                        delete gameState.outdoorObjects[key];
+                        gameState.outdoorTiles[ty][tx] = TILES.TILLED;
+                        gameState.stats.harvested++;
+                        gameState.stats.dailyProduced += qty;
+                        showToast(`${cInfo.name} ${qty}개 수확 완료!`, cInfo.icon);
+                        syncWorldToCloud();
+                    } else {
+                        const pct = Math.floor((obj.growth / cInfo.growTime) * 100);
+                        showToast(`${cInfo.name} 성장도 ${pct}%`, '🌱');
+                    }
+                    return;
+                }
+
+                if (obj.type === 'shell') {
+                    addItem('shell', 1 * luckMult);
+                    delete gameState.outdoorObjects[key];
+                    showToast('진주 조개를 주웠습니다!', '🐚');
+                    syncWorldToCloud();
+                    return;
+                }
+
+                if (obj.type === 'bush') {
+                    if (obj.hasBerry) {
+                        obj.hasBerry = false;
+                        obj.regrow = 35;
+                        addItem('berry', 2 * luckMult);
+                        showToast('야생 열매 채집!', '🍒');
+                        syncWorldToCloud();
+                    }
+                    return;
+                }
+
+                if (obj.type === 'tree') {
+                    if (eq?.toolType === 'axe') {
+                        if (obj.hard && eq.tier < 3) {
+                            showToast('단단한 원목은 [철 도끼] 이상이 필요합니다!', '🪓');
+                            return;
+                        }
+                        if (!useStamina(2)) return;
+                        obj.hp -= (eq.tier + gatherBuff);
+                        if (obj.hp <= 0) {
+                            const bonus = (eq.tier >= 4 ? 2 : 0) + (eq.tier >= 6 ? 3 : 0);
+                            if (obj.hard) {
+                                addItem('hardwood', (2 + bonus) * luckMult);
+                                addItem('wood', 2);
+                                showToast('거목을 베어 단단한 원목과 목재 획득!', '🌳');
+                            } else {
+                                addItem('wood', (3 + bonus) * luckMult);
+                                showToast(`목재 ${(3 + bonus) * luckMult}개 획득!`, '🪵');
+                            }
+                            delete gameState.outdoorObjects[key];
+                            syncWorldToCloud();
+                        } else {
+                            showToast('탁! 나무를 찍었습니다.', '🪓');
+                        }
+                    } else showToast('도끼를 선택해야 벌목할 수 있습니다!', '🪓');
+                    return;
+                }
+
+                if (['rock', 'iron', 'gold', 'diamond', 'clay'].includes(obj.type)) {
+                    if (obj.type === 'clay' && (eq?.toolType === 'shovel' || eq?.toolType === 'pickaxe')) {
+                        addItem('clay', 2 * luckMult);
+                        delete gameState.outdoorObjects[key];
+                        showToast('찰흙 점토 2개 채취!', '🧱');
+                        syncWorldToCloud();
+                        return;
+                    }
+                    if (eq?.toolType === 'pickaxe') {
+                        if (obj.type === 'gold' && eq.tier < 3) { showToast('금광석은 [철 곡괭이] 이상 필요!', '⛏️'); return; }
+                        if (obj.type === 'diamond' && eq.tier < 4) { showToast('다이아 원석은 [황금 곡괭이] 이상 필요!', '⛏️'); return; }
+                        if (!useStamina(2)) return;
+
+                        obj.hp -= (eq.tier + gatherBuff);
+                        if (obj.hp <= 0) {
+                            const mult = (eq.tier >= 5 ? 2 : 1) * luckMult;
+                            if (obj.type === 'rock') addItem('stone', 3 * mult);
+                            else if (obj.type === 'iron') addItem('iron_ore', 2 * mult);
+                            else if (obj.type === 'gold') addItem('gold_ore', 2 * mult);
+                            else if (obj.type === 'diamond') {
+                                addItem('diamond_ore', 1 * mult);
+                                if (eq.tier >= 6 || Math.random() < 0.25) addItem('ancient_shard', 1);
+                            }
+                            delete gameState.outdoorObjects[key];
+                            showToast(`${ITEMS[obj.type === 'rock' ? 'stone' : (obj.type + '_ore')]?.name || '광석'} 채굴 완료!`, '⛏️');
+                            syncWorldToCloud();
+                        } else showToast('깡! 광맥을 캤습니다.', '⛏️');
+                    } else showToast('곡괭이를 선택해야 채광할 수 있습니다!', '⛏️');
+                    return;
+                }
+            }
+
+            // 8. 경작(괭이), 파종(씨앗), 급수(물뿌리개)
+            if (eq?.toolType === 'hoe') {
+                if (!useStamina(1)) return;
+                const r = eq.tier >= 6 ? 2 : (eq.tier >= 5 ? 1 : 0);
+                const rx = eq.tier === 3 ? 1 : r;
+                let cnt = 0;
+                for (let dy = -r; dy <= r; dy++) {
+                    for (let dx = -rx; dx <= rx; dx++) {
+                        const nx = tx + dx, ny = ty + dy;
+                        if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H) {
+                            if (gameState.outdoorTiles[ny][nx] === TILES.GRASS && !gameState.outdoorObjects[`${nx},${ny}`]) {
+                                gameState.outdoorTiles[ny][nx] = TILES.TILLED;
+                                cnt++;
+                            }
+                        }
+                    }
+                }
+                if (cnt > 0) { showToast(`${cnt}칸 경작 완료!`, '🌱'); syncWorldToCloud(); }
+                return;
+            }
+
+            if (eq?.type === 'seed') {
+                if ((tile === TILES.TILLED || tile === TILES.TILLED_WET) && !obj) {
+                    if (removeItem(eq.id, 1)) {
+                        gameState.outdoorObjects[key] = { type: 'crop', cropType: eq.crop, growth: 0 };
+                        showToast(`${CROPS[eq.crop].name} 파종 완료!`, '🌱');
+                        syncWorldToCloud();
+                    }
+                } else showToast('먼저 괭이로 땅을 갈아 경작지를 만드세요!', '🦯');
+                return;
+            }
+
+            if (eq?.toolType === 'water') {
+                const r = eq.tier >= 6 ? 2 : (eq.tier >= 4 ? 1 : 0);
+                const rx = eq.tier === 3 ? 1 : r;
+                let cnt = 0;
+                for (let dy = -r; dy <= r; dy++) {
+                    for (let dx = -rx; dx <= rx; dx++) {
+                        const nx = tx + dx, ny = ty + dy;
+                        if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H) {
+                            if (gameState.outdoorTiles[ny][nx] === TILES.TILLED) {
+                                gameState.outdoorTiles[ny][nx] = TILES.TILLED_WET;
+                                cnt++;
+                            }
+                        }
+                    }
+                }
+                if (cnt > 0) { showToast(`${cnt}칸 급수 완료!`, '💧'); syncWorldToCloud(); }
+                return;
+            }
+        }
+
+        // ==========================================
+        // 일일 결산 & 다음 날 진행 (침대 취침 / 자정 경과)
+        // ==========================================
+        function sleepUntilNextMorning() {
+            const prevDay = gameState.day;
+            gameState.day++;
+            gameState.timeOfDay = 7.0;
+            gameState.player.stamina = gameState.player.maxStamina;
+
+            // 날씨 결정 (30% 확률로 비)
+            gameState.weather = Math.random() < 0.30 ? 'rain' : 'sunny';
+
+            // 밭 물 마름 초기화 (비 오는 날이면 전체 자동 급수!)
+            for (let y = 0; y < MAP_H; y++) {
+                for (let x = 0; x < MAP_W; x++) {
+                    if (gameState.outdoorTiles[y][x] === TILES.TILLED_WET) {
+                        gameState.outdoorTiles[y][x] = gameState.weather === 'rain' ? TILES.TILLED_WET : TILES.TILLED;
+                    } else if (gameState.outdoorTiles[y][x] === TILES.TILLED && gameState.weather === 'rain') {
+                        gameState.outdoorTiles[y][x] = TILES.TILLED_WET;
+                    }
+                }
+            }
+
+            // 야외 자원 자연 리젠 (나무/광석/조개 보충)
+            for (let i = 0; i < 6; i++) {
+                const rx = 3 + Math.floor(Math.random() * (MAP_W - 6));
+                const ry = 3 + Math.floor(Math.random() * (MAP_H - 6));
+                const k = `${rx},${ry}`;
+                if (!gameState.outdoorObjects[k] && !(rx >= 18 && rx <= 24 && ry >= 7 && ry <= 16)) {
+                    const t = gameState.outdoorTiles[ry][rx];
+                    if (t === TILES.GRASS) {
+                        const r = Math.random();
+                        if (r < 0.4) gameState.outdoorObjects[k] = { type: 'tree', hp: 3, hard: false };
+                        else if (r < 0.7) gameState.outdoorObjects[k] = { type: 'rock', hp: 3 };
+                        else if (r < 0.9) gameState.outdoorObjects[k] = { type: 'iron', hp: 4 };
+                        else gameState.outdoorObjects[k] = { type: 'gold', hp: 5 };
+                    } else if (t === TILES.SAND) {
+                        gameState.outdoorObjects[k] = { type: 'shell' };
+                    }
+                }
+            }
+
+            const season = getCurrentSeason();
+            const rating = calculateIslandRating();
+
+            document.getElementById('reportTitle').textContent = `${gameState.day}일차 아침이 밝았습니다!`;
+            document.getElementById('reportBody').innerHTML = `
+                <div>📅 <strong>계절 및 날씨:</strong> ${season.icon} ${season.name} / ${gameState.weather === 'rain' ? '🌧️ 비 (모든 작물 자동 급수!)' : '☀️ 맑고 화창함'}</div>
+                <div>⚡ <strong>컨디션:</strong> 체력이 100% 완전 회복되었습니다.</div>
+                <div>💰 <strong>전날(${prevDay}일차) 무역 수입:</strong> 🪙 ${gameState.stats.dailyEarned.toLocaleString()} 코인</div>
+                <div>📦 <strong>전날 수확/자동 생산량:</strong> ${gameState.stats.dailyProduced}개</div>
+                <div>⭐ <strong>현재 섬 평가 등급:</strong> ★ ${rating.stars.toFixed(1)} (${rating.totalScore}점)</div>
+            `;
+
+            gameState.stats.dailyEarned = 0;
+            gameState.stats.dailyProduced = 0;
+
+            updateHUD();
+            syncWorldToCloud();
+            openModal('dailyReportModal');
+        }
+
+        // ==========================================
+        // 자동화 설비 백그라운드 작동 로직
+        // ==========================================
+        function pushToAutoStorage(itemId, count) {
+            if (gameState.autoSellEnabled && ITEMS[itemId]?.sell) {
+                const mult = 1 + gameState.prestigeLevel * 0.2;
+                const earned = Math.round(ITEMS[itemId].sell * mult) * count;
+                gameState.coins += earned;
+                gameState.stats.dailyEarned += earned;
+            } else {
+                gameState.autoStorage[itemId] = (gameState.autoStorage[itemId] || 0) + count;
+            }
+            gameState.stats.dailyProduced += count;
+        }
+
+        function updateAutomation(dt) {
+            // 태양광 발전 패널 개수에 따른 속도 배율 계산
+            let solarCount = 0;
+            Object.values(gameState.outdoorObjects).forEach(obj => {
+                if (obj.type === 'machine' && obj.machineId === 'solar_panel') solarCount++;
+            });
+            const speedMult = 1 + solarCount * 0.25;
+
+            Object.entries(gameState.outdoorObjects).forEach(([key, obj]) => {
+                if (obj.type !== 'machine') return;
+                const [mx, my] = key.split(',').map(Number);
+                obj.timer = (obj.timer || 0) + dt * speedMult;
+
+                if (obj.machineId === 'sprinkler_1' || obj.machineId === 'sprinkler_2') {
+                    if (obj.timer >= 4.0) {
+                        obj.timer = 0;
+                        const r = obj.machineId === 'sprinkler_2' ? 2 : 1;
+                        for (let dy = -r; dy <= r; dy++) {
+                            for (let dx = -r; dx <= r; dx++) {
+                                const nx = mx + dx, ny = my + dy;
+                                if (gameState.outdoorTiles[ny]?.[nx] === TILES.TILLED) {
+                                    gameState.outdoorTiles[ny][nx] = TILES.TILLED_WET;
+                                }
+                            }
+                        }
+                    }
+                } else if (obj.machineId === 'harvester_drone') {
+                    if (obj.timer >= 3.0) {
+                        obj.timer = 0;
+                        for (let dy = -2; dy <= 2; dy++) {
+                            for (let dx = -2; dx <= 2; dx++) {
+                                const nk = `${mx + dx},${my + dy}`;
+                                const target = gameState.outdoorObjects[nk];
+                                if (target && target.type === 'crop') {
+                                    const cInfo = CROPS[target.cropType];
+                                    if (target.growth >= cInfo.growTime) {
+                                        pushToAutoStorage(cInfo.harvest, 1);
+                                        delete gameState.outdoorObjects[nk];
+                                        gameState.outdoorTiles[my + dy][mx + dx] = TILES.TILLED;
+                                        gameState.stats.harvested++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (obj.machineId === 'auto_logger') {
+                    if (obj.timer >= 15.0) {
+                        obj.timer = 0;
+                        pushToAutoStorage('wood', 3);
+                        if (Math.random() < 0.35) pushToAutoStorage('hardwood', 1);
+                    }
+                } else if (obj.machineId === 'auto_miner') {
+                    if (obj.timer >= 18.0) {
+                        obj.timer = 0;
+                        pushToAutoStorage('stone', 3);
+                        const r = Math.random();
+                        if (r < 0.5) pushToAutoStorage('iron_ore', 2);
+                        else if (r < 0.8) pushToAutoStorage('gold_ore', 1);
+                        else pushToAutoStorage('diamond_ore', 1);
+                    }
+                }
+            });
+        }
+
+        document.getElementById('btnCollectAuto').addEventListener('click', () => {
+            const entries = Object.entries(gameState.autoStorage);
+            if (entries.length === 0) return;
+            entries.forEach(([id, cnt]) => addItem(id, cnt, true));
+            gameState.autoStorage = {};
+            showToast('중앙 물류 창고의 모든 물품을 수령했습니다!', '📦');
+            renderAutoModal();
+        });
+
+        document.getElementById('btnToggleAutoSell').addEventListener('click', () => {
+            gameState.autoSellEnabled = !gameState.autoSellEnabled;
+            renderAutoModal();
+        });
+
+        // ==========================================
+        // 저장 / 불러오기 / 멀티플레이 영구 저장 동기화
+        // ==========================================
+        function getSerializableState() {
+            return {
+                day: gameState.day,
+                timeOfDay: gameState.timeOfDay,
+                weather: gameState.weather,
+                coins: gameState.coins,
+                houseLevel: gameState.houseLevel,
+                prestigeLevel: gameState.prestigeLevel,
+                endingAchieved: gameState.endingAchieved,
+                inventory: gameState.inventory,
+                hotbar: gameState.hotbar,
+                outdoorTiles: gameState.outdoorTiles,
+                outdoorObjects: gameState.outdoorObjects,
+                indoorObjects: gameState.indoorObjects,
+                autoStorage: gameState.autoStorage,
+                autoSellEnabled: gameState.autoSellEnabled,
+                vipContract: gameState.vipContract,
+                claimedQuests: gameState.claimedQuests,
+                discoveredItems: gameState.discoveredItems,
+                stats: gameState.stats
+            };
+        }
+
+        function applyLoadedState(data) {
+            gameState.day = data.day || 1;
+            gameState.timeOfDay = data.timeOfDay ?? 8.0;
+            gameState.weather = data.weather || 'sunny';
+            gameState.coins = data.coins ?? 150;
+            gameState.houseLevel = data.houseLevel || 1;
+            gameState.prestigeLevel = data.prestigeLevel || 0;
+            gameState.endingAchieved = !!data.endingAchieved;
+            gameState.inventory = data.inventory || gameState.inventory;
+            if (data.hotbar) gameState.hotbar = data.hotbar;
+            gameState.outdoorTiles = data.outdoorTiles;
+            gameState.outdoorObjects = data.outdoorObjects || {};
+            gameState.indoorObjects = data.indoorObjects || {};
+            gameState.autoStorage = data.autoStorage || {};
+            gameState.autoSellEnabled = !!data.autoSellEnabled;
+            if (data.vipContract) gameState.vipContract = data.vipContract;
+            gameState.claimedQuests = data.claimedQuests || [];
+            gameState.discoveredItems = data.discoveredItems || gameState.discoveredItems;
+            gameState.stats = data.stats || gameState.stats;
+        }
+
+        function exportSaveCode() {
+            return btoa(encodeURIComponent(JSON.stringify(getSerializableState())));
+        }
+
+        function importSaveCode(code) {
+            try {
+                const parsed = JSON.parse(decodeURIComponent(atob(code.trim())));
+                if (!parsed.outdoorTiles) return false;
+                applyLoadedState(parsed);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        // Firebase 멀티플레이 방 영구 저장 & 실시간 동기화
+        let unsubRoom = null, unsubPlayers = null, unsubChat = null;
+        let lastPosSync = 0, lastWorldAutoSave = 0;
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let out = '';
+            for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
+        }
+
+        async function createMultiplayerRoom() {
+            if (!isFirebaseReady || !currentUser) {
+                document.getElementById('multiStatusText').textContent = '서버 연결 대기 중... 잠시 후 다시 시도하세요.';
+                return;
+            }
+            const code = generateRoomCode();
+            gameState.mode = 'multi';
+            gameState.roomCode = code;
+            generateIslandMap();
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', code);
+            await setDoc(roomRef, {
+                hostId: currentUser.uid,
+                updatedAt: Date.now(),
+                worldJson: JSON.stringify(getSerializableState())
+            });
+
+            startMultiplayerListeners(code);
+            enterGame();
+            showToast(`멀티 섬 [${code}] 생성 완료! DB에 영구 저장됩니다.`, '☁️');
+        }
+
+        async function joinMultiplayerRoom(code) {
+            if (!isFirebaseReady || !currentUser) {
+                document.getElementById('multiStatusText').textContent = '서버 연결 대기 중...';
+                return;
+            }
+            const clean = code.trim().toUpperCase();
+            if (clean.length !== 6) {
+                document.getElementById('multiStatusText').textContent = '6자리 방 코드를 입력해주세요.';
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', clean);
+            const snap = await getDoc(roomRef);
+            if (!snap.exists()) {
+                document.getElementById('multiStatusText').textContent = '저장된 방을 찾을 수 없습니다.';
+                return;
+            }
+
+            const data = snap.data();
+            if (data.worldJson) {
+                applyLoadedState(JSON.parse(data.worldJson));
+            }
+            gameState.mode = 'multi';
+            gameState.roomCode = clean;
+
+            startMultiplayerListeners(clean);
+            enterGame();
+            showToast(`저장된 멀티 섬 [${clean}]을(를) 불러왔습니다!`, '⛵');
+        }
+
+        function startMultiplayerListeners(code) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', code);
+            unsubRoom = onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) return;
+                const d = snap.data();
+                if (d.lastUpdatedBy === currentUser?.uid) return;
+                if (d.worldJson) {
+                    const parsed = JSON.parse(d.worldJson);
+                    gameState.houseLevel = parsed.houseLevel;
+                    gameState.day = parsed.day;
+                    gameState.weather = parsed.weather;
+                    gameState.outdoorTiles = parsed.outdoorTiles;
+                    gameState.outdoorObjects = parsed.outdoorObjects;
+                    gameState.indoorObjects = parsed.indoorObjects;
+                    updateHUD();
+                }
+            }, (err) => console.error(err));
+
+            const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${code}_players`);
+            unsubPlayers = onSnapshot(playersCol, (snap) => {
+                const now = Date.now();
+                snap.forEach(d => {
+                    if (d.id === currentUser?.uid) return;
+                    const p = d.data();
+                    if (now - (p.updatedAt || 0) < 15000) gameState.otherPlayers[d.id] = p;
+                    else delete gameState.otherPlayers[d.id];
+                });
+            }, (err) => console.error(err));
+
+            const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${code}_chat`);
+            unsubChat = onSnapshot(chatCol, (snap) => {
+                const msgs = [];
+                snap.forEach(d => msgs.push(d.data()));
+                msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                const box = document.getElementById('chatMessages');
+                box.innerHTML = msgs.slice(-25).map(m => `<div><span class="font-bold text-amber-300">[${m.sender}]</span> ${m.text}</div>`).join('');
+                box.scrollTop = box.scrollHeight;
+            }, (err) => console.error(err));
+        }
+
+        async function syncWorldToCloud() {
+            if (gameState.mode !== 'multi' || !isFirebaseReady || !currentUser || !gameState.roomCode) return;
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'permanent_rooms', gameState.roomCode);
+                await updateDoc(roomRef, {
+                    lastUpdatedBy: currentUser.uid,
+                    updatedAt: Date.now(),
+                    worldJson: JSON.stringify(getSerializableState())
+                });
+            } catch (e) {}
+        }
+
+        async function syncPlayerPosition() {
+            if (gameState.mode !== 'multi' || !isFirebaseReady || !currentUser || !gameState.roomCode) return;
+            const now = Date.now();
+            if (now - lastPosSync < 220) return;
+            lastPosSync = now;
+            try {
+                const pRef = doc(db, 'artifacts', appId, 'public', 'data', `proom_${gameState.roomCode}_players`, currentUser.uid);
+                await setDoc(pRef, {
+                    name: gameState.player.name,
+                    skin: gameState.player.skin,
+                    hair: gameState.player.hair,
+                    color: gameState.player.color,
+                    hat: gameState.player.hat,
+                    x: Math.round(gameState.player.x),
+                    y: Math.round(gameState.player.y),
+                    dir: gameState.player.dir,
+                    location: gameState.player.location,
+                    updatedAt: now
+                });
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 캔버스 렌더링 엔진 (계절, 날씨 파티클, 커스텀 캐릭터, 6단계 저택)
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animTime = 0;
+
+        // 날씨/계절 파티클 풀
+        const particles = Array.from({ length: 45 }, () => ({
+            x: Math.random() * 1600,
+            y: Math.random() * 1000,
+            speedY: 40 + Math.random() * 80,
+            speedX: -15 + Math.random() * 30
+        }));
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawCustomCharacter(x, y, pData, swingTimer, eqItem) {
+            ctx.save();
+            ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+
+            // 그림자
+            ctx.fillStyle = 'rgba(0,0,0,0.24)';
+            ctx.beginPath();
+            ctx.ellipse(0, 17, 13, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 의상
+            ctx.fillStyle = pData.color || '#e76f51';
+            ctx.strokeStyle = '#3d2516';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-10, -2, 20, 18, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // 머리 (피부톤)
+            ctx.fillStyle = pData.skin || '#ffedd5';
+            ctx.beginPath();
+            ctx.arc(0, -10, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 머리카락
+            ctx.fillStyle = pData.hair || '#3d2516';
+            ctx.beginPath();
+            ctx.arc(0, -12, 11, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // 모자 렌더링
+            const hat = pData.hat || 'straw';
+            if (hat === 'straw') {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.ellipse(0, -16, 15, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-9, -18, 18, 3);
+            } else if (hat === 'explorer') {
+                ctx.fillStyle = '#92400e';
+                ctx.beginPath();
+                ctx.ellipse(0, -16, 15, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillRect(-8, -22, 16, 6);
+            } else if (hat === 'flower') {
+                ctx.font = '14px sans-serif';
+                ctx.fillText('🌸', 4, -17);
+            } else if (hat === 'crown') {
+                ctx.font = '15px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('👑', 0, -20);
+            }
+
+            // 눈
+            ctx.fillStyle = '#1e293b';
+            if (pData.dir !== 'up') {
+                const ex = pData.dir === 'left' ? -4 : (pData.dir === 'right' ? 4 : 0);
+                ctx.beginPath();
+                ctx.arc(-3.5 + ex, -9, 1.5, 0, Math.PI * 2);
+                ctx.arc(3.5 + ex, -9, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 장착 도구
+            if (eqItem && eqItem.icon) {
+                ctx.save();
+                const angle = swingTimer > 0 ? Math.sin(swingTimer * 0.5) * 0.9 : 0;
+                ctx.rotate(angle);
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(eqItem.icon, pData.dir === 'left' ? -16 : 16, 4);
+                ctx.restore();
+            }
+
+            // 이름표
+            ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+            const tw = ctx.measureText(pData.name).width + 10;
+            ctx.fillStyle = 'rgba(40, 22, 10, 0.78)';
+            ctx.beginPath();
+            ctx.roundRect(-tw / 2, -40, tw, 16, 8);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText(pData.name, 0, -28);
+
+            ctx.restore();
+        }
+
+        function drawHouse6Tiers() {
+            const hx = 20 * TILE_SIZE;
+            const hy = 8 * TILE_SIZE;
+            const hw = 3 * TILE_SIZE;
+            const hh = 3 * TILE_SIZE;
+            const lv = gameState.houseLevel;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath();
+            ctx.roundRect(hx + 6, hy + 10, hw, hh, 12);
+            ctx.fill();
+
+            if (lv === 1) {
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(hx + hw / 2, hy + 15);
+                ctx.lineTo(hx + hw - 10, hy + hh);
+                ctx.lineTo(hx + 10, hy + hh);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            } else {
+                const walls = ['', '', '#d97706', '#fef3c7', '#e2e8f0', '#fef08a', '#e0f2fe'];
+                const roofs = ['', '', '#92400e', '#dc2626', '#1d4ed8', '#0d9488', '#7e22ce'];
+                ctx.fillStyle = walls[lv];
+                ctx.strokeStyle = '#3d2516';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(hx + 6, hy + 40, hw - 12, hh - 40, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = roofs[lv];
+                ctx.beginPath();
+                ctx.moveTo(hx + hw / 2, hy + 2);
+                ctx.lineTo(hx + hw + 4, hy + 46);
+                ctx.lineTo(hx - 4, hy + 46);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(hx + hw / 2 - 14, hy + hh - 36, 28, 36);
+                ctx.strokeRect(hx + hw / 2 - 14, hy + hh - 36, 28, 36);
+            }
+
+            ctx.font = 'bold 11px "Jua", sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText(`🚪 ${HOUSE_TIERS[lv - 1].name}`, hx + hw / 2, hy + hh + 14);
+            ctx.restore();
+        }
+
+        function drawMerchantShip() {
+            const sx = 21 * TILE_SIZE;
+            const sy = 30.2 * TILE_SIZE + Math.sin(animTime * 2) * 4;
+            ctx.save();
+            ctx.translate(sx, sy);
+
+            ctx.fillStyle = '#7c2d12';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-60, -10);
+            ctx.lineTo(60, -10);
+            ctx.lineTo(42, 22);
+            ctx.lineTo(-42, 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.moveTo(0, -58);
+            ctx.lineTo(36, -14);
+            ctx.lineTo(0, -14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = 'bold 12px "Jua", sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText('⛵ 상인 무역선 & VIP 수출', 0, 38);
+            ctx.restore();
+        }
+
+        function renderGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const p = gameState.player;
+            const camX = p.x + TILE_SIZE / 2 - canvas.width / 2;
+            const camY = p.y + TILE_SIZE / 2 - canvas.height / 2;
+            const season = getCurrentSeason();
+
+            ctx.save();
+            ctx.translate(-camX, -camY);
+
+            if (p.location === 'outdoor') {
+                ctx.fillStyle = '#1b6ca8';
+                ctx.fillRect(camX, camY, canvas.width, canvas.height);
+
+                for (let y = 0; y < MAP_H; y++) {
+                    for (let x = 0; x < MAP_W; x++) {
+                        const px = x * TILE_SIZE;
+                        const py = y * TILE_SIZE;
+                        if (px + TILE_SIZE < camX || px > camX + canvas.width || py + TILE_SIZE < camY || py > camY + canvas.height) continue;
+
+                        const t = gameState.outdoorTiles[y][x];
+                        if (t === TILES.DEEP_WATER) ctx.fillStyle = '#1b6ca8';
+                        else if (t === TILES.WATER) ctx.fillStyle = '#38bdf8';
+                        else if (t === TILES.SAND) ctx.fillStyle = '#fde68a';
+                        else if (t === TILES.GRASS) ctx.fillStyle = (x + y) % 2 === 0 ? season.grass1 : season.grass2;
+                        else if (t === TILES.TILLED) ctx.fillStyle = '#a16207';
+                        else if (t === TILES.TILLED_WET) ctx.fillStyle = '#713f12';
+                        else if (t === TILES.STONE_PATH) ctx.fillStyle = '#cbd5e1';
+                        else if (t === TILES.WOOD_DECK || t === TILES.DOCK) ctx.fillStyle = '#b45309';
+
+                        ctx.fillRect(px, py, TILE_SIZE + 0.5, TILE_SIZE + 0.5);
+
+                        if (t === TILES.TILLED || t === TILES.TILLED_WET) {
+                            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+                            ctx.fillRect(px + 6, py + 12, TILE_SIZE - 12, 4);
+                            ctx.fillRect(px + 6, py + 28, TILE_SIZE - 12, 4);
+                        } else if (t === TILES.STONE_PATH) {
+                            ctx.strokeStyle = '#94a3b8';
+                            ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+                        }
+                    }
+                }
+
+                drawHouse6Tiers();
+                drawMerchantShip();
+
+                // 야외 오브젝트 렌더링
+                Object.entries(gameState.outdoorObjects).forEach(([key, obj]) => {
+                    const [x, y] = key.split(',').map(Number);
+                    const px = x * TILE_SIZE;
+                    const py = y * TILE_SIZE;
+                    if (px + TILE_SIZE < camX || px > camX + canvas.width || py + TILE_SIZE < camY || py > camY + canvas.height) return;
+
+                    ctx.save();
+                    ctx.translate(px + TILE_SIZE / 2, py + TILE_SIZE / 2);
+
+                    if (obj.type === 'tree') {
+                        ctx.fillStyle = obj.hard ? '#451a03' : '#78350f';
+                        ctx.fillRect(obj.hard ? -8 : -6, 4, obj.hard ? 16 : 12, 16);
+                        ctx.fillStyle = season.id === 'winter' ? '#f8fafc' : (season.id === 'fall' ? '#ea580c' : (obj.hard ? '#14532d' : '#15803d'));
+                        ctx.beginPath();
+                        ctx.arc(0, -6, obj.hard ? 23 : 19, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (obj.type === 'rock') {
+                        ctx.fillStyle = '#64748b';
+                        ctx.beginPath();
+                        ctx.roundRect(-16, -10, 32, 24, 10);
+                        ctx.fill();
+                    } else if (obj.type === 'iron') {
+                        ctx.fillStyle = '#475569';
+                        ctx.beginPath();
+                        ctx.roundRect(-16, -10, 32, 24, 10);
+                        ctx.fill();
+                        ctx.fillStyle = '#38bdf8';
+                        ctx.fillRect(-7, -4, 6, 6);
+                        ctx.fillRect(4, 2, 6, 5);
+                    } else if (obj.type === 'gold') {
+                        ctx.fillStyle = '#475569';
+                        ctx.beginPath();
+                        ctx.roundRect(-16, -10, 32, 24, 10);
+                        ctx.fill();
+                        ctx.fillStyle = '#facc15';
+                        ctx.fillRect(-8, -5, 7, 7);
+                        ctx.fillRect(3, 1, 7, 6);
+                    } else if (obj.type === 'diamond') {
+                        ctx.fillStyle = '#334155';
+                        ctx.beginPath();
+                        ctx.roundRect(-16, -10, 32, 24, 10);
+                        ctx.fill();
+                        ctx.font = '18px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('💎', 0, 7);
+                    } else if (obj.type === 'clay') {
+                        ctx.fillStyle = '#b45309';
+                        ctx.beginPath();
+                        ctx.ellipse(0, 4, 14, 9, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (obj.type === 'shell') {
+                        ctx.font = '20px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🐚', 0, 8);
+                    } else if (obj.type === 'bush') {
+                        ctx.fillStyle = '#4d7c0f';
+                        ctx.beginPath();
+                        ctx.arc(0, 2, 15, 0, Math.PI * 2);
+                        ctx.fill();
+                        if (obj.hasBerry) {
+                            ctx.fillStyle = '#ef4444';
+                            ctx.beginPath();
+                            ctx.arc(-5, 0, 3, 0, Math.PI * 2);
+                            ctx.arc(5, -2, 3, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else if (obj.type === 'crop') {
+                        const cInfo = CROPS[obj.cropType];
+                        const ratio = Math.min(1, obj.growth / cInfo.growTime);
+                        ctx.textAlign = 'center';
+                        if (ratio < 0.35) { ctx.font = '16px sans-serif'; ctx.fillText('🌱', 0, 8); }
+                        else if (ratio < 1) { ctx.font = '22px sans-serif'; ctx.fillText('🌿', 0, 8); }
+                        else {
+                            ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+                            ctx.beginPath();
+                            ctx.arc(0, 0, 18 + Math.sin(animTime * 4) * 3, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.font = '28px sans-serif';
+                            ctx.fillText(cInfo.icon, 0, 10);
+                        }
+                    } else if (obj.type === 'prop') {
+                        const prop = PLACEABLES[obj.propId];
+                        if (prop) {
+                            if (prop.light) {
+                                ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+                                ctx.beginPath();
+                                ctx.arc(0, 0, 45, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                            ctx.rotate((obj.rot || 0) * (Math.PI / 2));
+                            ctx.font = '32px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(prop.icon, 0, 11);
+                        }
+                    } else if (obj.type === 'machine') {
+                        const m = AUTOMATION_MACHINES[obj.machineId];
+                        if (m) {
+                            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                            ctx.beginPath();
+                            ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.font = '30px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(m.icon, 0, 10);
+                        }
+                    }
+                    ctx.restore();
+                });
+
+            } else {
+                // 실내 렌더링
+                ctx.fillStyle = '#291d12';
+                ctx.fillRect(camX, camY, canvas.width, canvas.height);
+
+                for (let y = 0; y < INDOOR_H; y++) {
+                    for (let x = 0; x < INDOOR_W; x++) {
+                        const px = x * TILE_SIZE;
+                        const py = y * TILE_SIZE;
+                        ctx.fillStyle = (x + y) % 2 === 0 ? '#d97706' : '#b45309';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = 'rgba(69, 26, 3, 0.22)';
+                        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+
+                        if (x === 0 || x === INDOOR_W - 1 || y === 0 || (y === INDOOR_H - 1 && x !== 7 && x !== 8)) {
+                            ctx.fillStyle = '#4a2e18';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        }
+                    }
+                }
+
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(7 * TILE_SIZE, (INDOOR_H - 1) * TILE_SIZE, TILE_SIZE * 2, TILE_SIZE);
+                ctx.font = 'bold 12px "Jua", sans-serif';
+                ctx.fillStyle = '#78350f';
+                ctx.textAlign = 'center';
+                ctx.fillText('🚪 밖으로', 8 * TILE_SIZE, (INDOOR_H - 0.4) * TILE_SIZE);
+
+                Object.entries(gameState.indoorObjects).forEach(([key, obj]) => {
+                    const [x, y] = key.split(',').map(Number);
+                    const prop = PLACEABLES[obj.propId];
+                    if (!prop) return;
+                    ctx.save();
+                    ctx.translate(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2);
+                    if (prop.light) {
+                        ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 50, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.rotate((obj.rot || 0) * (Math.PI / 2));
+                    ctx.font = '34px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(prop.icon, 0, 12);
+                    ctx.restore();
+                });
+            }
+
+            // 타겟 하이라이트
+            const { tx, ty } = getTargetTileCoords();
+            ctx.strokeStyle = gameState.placementMode ? '#38bdf8' : 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(tx * TILE_SIZE + 2, ty * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+            // 멀티플레이 다른 유저
+            if (gameState.mode === 'multi') {
+                Object.values(gameState.otherPlayers).forEach(op => {
+                    if (op.location === p.location) drawCustomCharacter(op.x, op.y, op, 0, null);
+                });
+            }
+
+            // 내 캐릭터
+            const eq = ITEMS[gameState.hotbar[gameState.selectedSlot]];
+            drawCustomCharacter(p.x, p.y, p, p.swingTimer, eq);
+
+            ctx.restore();
+
+            // 야외 날씨 & 계절 파티클 및 밤 조명
+            if (p.location === 'outdoor') {
+                if (gameState.weather === 'rain') {
+                    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    particles.forEach(pt => {
+                        ctx.beginPath();
+                        ctx.moveTo(pt.x % canvas.width, pt.y % canvas.height);
+                        ctx.lineTo((pt.x % canvas.width) - 4, (pt.y % canvas.height) + 14);
+                        ctx.stroke();
+                    });
+                } else if (season.particle) {
+                    ctx.font = '14px sans-serif';
+                    particles.slice(0, 20).forEach(pt => {
+                        ctx.fillText(season.particle, pt.x % canvas.width, pt.y % canvas.height);
+                    });
+                }
+
+                let nightAlpha = 0;
+                const h = gameState.timeOfDay;
+                if (h >= 19 || h < 5) nightAlpha = 0.42;
+                else if (h >= 17 && h < 19) nightAlpha = ((h - 17) / 2) * 0.42;
+                else if (h >= 5 && h < 7) nightAlpha = ((7 - h) / 2) * 0.42;
+
+                if (nightAlpha > 0) {
+                    ctx.fillStyle = `rgba(15, 23, 42, ${nightAlpha})`;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+        }
+
+        // ==========================================
+        // 입력 및 업데이트 루프
+        // ==========================================
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+            keys[e.code] = true;
+
+            if (e.key >= '1' && e.key <= '9') {
+                gameState.selectedSlot = parseInt(e.key) - 1;
+                gameState.placementMode = null;
+                renderHotbar();
+            }
+            if (e.code === 'KeyR' && gameState.placementMode) {
+                gameState.placementRot = (gameState.placementRot + 1) % 4;
+                renderHotbar();
+            }
+            if (e.code === 'Space') {
+                e.preventDefault();
+                const { tx, ty } = getTargetTileCoords();
+                interactAtTile(tx, ty);
+            }
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        document.getElementById('btnRotateProp').addEventListener('click', () => {
+            gameState.placementRot = (gameState.placementRot + 1) % 4;
+            renderHotbar();
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!document.getElementById('titleScreen').classList.contains('hidden')) return;
+            if (fishingState.active) {
+                resolveFishing();
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const p = gameState.player;
+            const camX = p.x + TILE_SIZE / 2 - canvas.width / 2;
+            const camY = p.y + TILE_SIZE / 2 - canvas.height / 2;
+            const tx = Math.floor((e.clientX - rect.left + camX) / TILE_SIZE);
+            const ty = Math.floor((e.clientY - rect.top + camY) / TILE_SIZE);
+
+            const ptx = Math.floor((p.x + TILE_SIZE / 2) / TILE_SIZE);
+            const pty = Math.floor((p.y + TILE_SIZE / 2) / TILE_SIZE);
+
+            if (Math.abs(tx - ptx) > Math.abs(ty - pty)) p.dir = tx < ptx ? 'left' : 'right';
+            else if (ty !== pty) p.dir = ty < pty ? 'up' : 'down';
+
+            if (Math.abs(tx - ptx) <= 3 && Math.abs(ty - pty) <= 3) {
+                interactAtTile(tx, ty);
+            }
+        });
+
+        // 모바일 조이스틱
+        const joyZone = document.getElementById('joystickZone');
+        const joyKnob = document.getElementById('joystickKnob');
+        let joyVec = { x: 0, y: 0 }, joyActive = false;
+
+        joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); joyActive = true; moveJoy(e.touches[0]); });
+        joyZone.addEventListener('touchmove', (e) => { e.preventDefault(); if (joyActive) moveJoy(e.touches[0]); });
+        joyZone.addEventListener('touchend', () => { joyActive = false; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; });
+        function moveJoy(t) {
+            const r = joyZone.getBoundingClientRect();
+            let dx = t.clientX - (r.left + r.width / 2);
+            let dy = t.clientY - (r.top + r.height / 2);
+            const dist = Math.hypot(dx, dy);
+            if (dist > 36) { dx = (dx / dist) * 36; dy = (dy / dist) * 36; }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyVec = { x: dx / 36, y: dy / 36 };
+        }
+        document.getElementById('mobileActionBtn').addEventListener('click', () => {
+            const { tx, ty } = getTargetTileCoords();
+            interactAtTile(tx, ty);
+        });
+
+        function canMoveTo(nx, ny) {
+            const p = gameState.player;
+            const tx = Math.floor((nx + TILE_SIZE * 0.5) / TILE_SIZE);
+            const ty = Math.floor((ny + TILE_SIZE * 0.7) / TILE_SIZE);
+
+            if (p.location === 'outdoor') {
+                if (tx < 1 || tx >= MAP_W - 1 || ty < 1 || ty >= MAP_H - 1) return false;
+                const t = gameState.outdoorTiles[ty][tx];
+                if (t === TILES.DEEP_WATER || t === TILES.WATER) return false;
+                if (tx >= 20 && tx <= 22 && ty >= 8 && ty <= 10) return false;
+
+                const obj = gameState.outdoorObjects[`${tx},${ty}`];
+                if (obj) {
+                    if (['tree', 'rock', 'iron', 'gold', 'diamond', 'machine'].includes(obj.type)) return false;
+                    if (obj.type === 'prop' && PLACEABLES[obj.propId]?.solid) return false;
+                }
+                return true;
+            } else {
+                if (tx < 1 || tx >= INDOOR_W - 1 || ty < 1 || ty >= INDOOR_H - 1) {
+                    if ((tx === 7 || tx === 8) && ty === INDOOR_H - 1) return true;
+                    return false;
+                }
+                const obj = gameState.indoorObjects[`${tx},${ty}`];
+                if (obj && obj.type === 'prop' && PLACEABLES[obj.propId]?.solid) return false;
+                return true;
+            }
+        }
+
+        let lastTime = performance.now(), hudTick = 0;
+
+        function update(dt) {
+            animTime += dt;
+            const p = gameState.player;
+            if (p.swingTimer > 0) p.swingTimer--;
+            if (p.buffTimer > 0) p.buffTimer -= dt;
+
+            // 파티클 이동
+            particles.forEach(pt => {
+                pt.y += pt.speedY * dt;
+                pt.x += pt.speedX * dt;
+                if (pt.y > 1200) pt.y = 0;
+                if (pt.x < 0) pt.x = 1600;
+            });
+
+            // 낚시 바늘 이동
+            if (fishingState.active) {
+                fishingState.cursorPos += fishingState.dir * 85 * dt;
+                if (fishingState.cursorPos >= 98) { fishingState.cursorPos = 98; fishingState.dir = -1; }
+                if (fishingState.cursorPos <= 0) { fishingState.cursorPos = 0; fishingState.dir = 1; }
+                document.getElementById('fishCursor').style.left = `${fishingState.cursorPos}%`;
+            }
+
+            // 이동 속도 (돌길 타일 & 요리 버프 반영)
+            let vx = joyVec.x, vy = joyVec.y;
+            if (keys['KeyW'] || keys['ArrowUp']) vy -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) vy += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) vx += 1;
+
+            if (vx !== 0 || vy !== 0) {
+                const len = Math.hypot(vx, vy);
+                if (len > 1) { vx /= len; vy /= len; }
+                if (Math.abs(vx) > Math.abs(vy)) p.dir = vx < 0 ? 'left' : 'right';
+                else p.dir = vy < 0 ? 'up' : 'down';
+
+                const curTx = Math.floor((p.x + TILE_SIZE / 2) / TILE_SIZE);
+                const curTy = Math.floor((p.y + TILE_SIZE / 2) / TILE_SIZE);
+                const onPath = p.location === 'outdoor' && (gameState.outdoorTiles[curTy]?.[curTx] === TILES.STONE_PATH || gameState.outdoorTiles[curTy]?.[curTx] === TILES.WOOD_DECK);
+                const buffMult = (p.buff === 'speed' || p.buff === 'all') ? 1.45 : 1.0;
+                const speed = 215 * (onPath ? 1.25 : 1.0) * buffMult * dt;
+
+                if (canMoveTo(p.x + vx * speed, p.y)) p.x += vx * speed;
+                if (canMoveTo(p.x, p.y + vy * speed)) p.y += vy * speed;
+                syncPlayerPosition();
+            }
+
+            // 시간 진행 (1초 = 게임 내 10분)
+            gameState.timeOfDay += dt * 0.16;
+            if (gameState.timeOfDay >= 24) {
+                sleepUntilNextMorning();
+            }
+
+            // 작물 성장
+            const waterEq = Object.keys(gameState.inventory).includes('water_6');
+            Object.entries(gameState.outdoorObjects).forEach(([key, obj]) => {
+                if (obj.type === 'crop') {
+                    const [x, y] = key.split(',').map(Number);
+                    const wet = gameState.outdoorTiles[y]?.[x] === TILES.TILLED_WET;
+                    obj.growth += dt * (wet ? (waterEq ? 2.5 : 2.0) : 0.65);
+                } else if (obj.type === 'bush' && !obj.hasBerry) {
+                    obj.regrow -= dt;
+                    if (obj.regrow <= 0) obj.hasBerry = true;
+                }
+            });
+
+            // 자동화 설비 가동
+            updateAutomation(dt);
+
+            // 멀티플레이 월드 주기적 자동 영구 저장 (15초마다)
+            if (gameState.mode === 'multi' && animTime - lastWorldAutoSave > 15) {
+                lastWorldAutoSave = animTime;
+                syncWorldToCloud();
+            }
+
+            hudTick += dt;
+            if (hudTick >= 0.45) {
+                hudTick = 0;
+                updateHUD();
+                renderMinimap();
+                if (!document.getElementById('autoModal').classList.contains('hidden')) {
+                    renderAutoModal();
+                }
+            }
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.1, (now - lastTime) / 1000);
+            lastTime = now;
+            if (document.getElementById('titleScreen').classList.contains('hidden')) {
+                update(dt);
+                renderGame();
+            } else {
+                animTime += dt;
+                renderGame();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // UI 바인딩 및 화면 전환
+        // ==========================================
+        function enterGame() {
+            const nameVal = document.getElementById('playerNameInput').value.trim();
+            if (nameVal) gameState.player.name = nameVal;
+            gameState.player.hat = document.getElementById('hatSelect').value;
+
+            document.getElementById('titleScreen').classList.add('hidden');
+            document.getElementById('gameHUD').classList.remove('hidden');
+            if (window.innerWidth <= 768) document.getElementById('mobileActionBtn').classList.remove('hidden');
+
+            if (gameState.mode === 'multi') {
+                document.getElementById('hudRoomBadge').classList.remove('hidden');
+                document.getElementById('hudRoomCode').textContent = gameState.roomCode;
+                document.getElementById('multiChatBox').classList.remove('hidden');
+            } else {
+                document.getElementById('hudRoomBadge').classList.add('hidden');
+                document.getElementById('multiChatBox').classList.add('hidden');
+            }
+
+            updateHUD();
+            renderHotbar();
+            renderMinimap();
+        }
+
+        function openModal(id) {
+            document.getElementById('modalBackdrop').classList.remove('hidden');
+            document.querySelectorAll('.game-modal').forEach(m => m.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+
+            if (id === 'craftModal') renderCraftModal();
+            else if (id === 'autoModal') renderAutoModal();
+            else if (id === 'buildModal') renderBuildModal();
+            else if (id === 'cookModal') renderCookModal();
+            else if (id === 'tradeModal') renderTradeModal();
+            else if (id === 'evalModal') renderEvalModal();
+            else if (id === 'endgameModal') renderEndgameModal();
+        }
+        window.openGameModal = openModal;
+
+        function closeAllModals() {
+            document.getElementById('modalBackdrop').classList.add('hidden');
+            document.querySelectorAll('.game-modal').forEach(m => m.classList.add('hidden'));
+        }
+
+        // 커스터마이징 피커 바인딩
+        function bindPicker(selector, propKey) {
+            document.querySelectorAll(selector).forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll(selector).forEach(b => b.classList.remove('ring-2', 'ring-amber-500'));
+                    btn.classList.add('ring-2', 'ring-amber-500');
+                    gameState.player[propKey] = btn.dataset[propKey];
+                });
+            });
+        }
+        bindPicker('.skin-btn', 'skin');
+        bindPicker('.hair-btn', 'hair');
+        bindPicker('.color-btn', 'color');
+
+        document.getElementById('btnStartSingle').addEventListener('click', () => {
+            gameState.mode = 'single';
+            if (gameState.outdoorTiles.length === 0) generateIslandMap();
+            enterGame();
+            showToast('무인도 개척을 시작합니다! 5성급 지상낙원을 만들어보세요!', '🏝️');
+        });
+
+        document.getElementById('btnCreateMulti').addEventListener('click', createMultiplayerRoom);
+        document.getElementById('btnJoinMulti').addEventListener('click', () => {
+            joinMultiplayerRoom(document.getElementById('roomCodeInput').value);
+        });
+
+        document.getElementById('hudRoomBadge').addEventListener('click', () => {
+            const temp = document.createElement('input');
+            temp.value = gameState.roomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast(`방 코드 [${gameState.roomCode}] 복사 완료! 언제든 이어할 수 있습니다.`, '📋');
+        });
+
+        document.getElementById('chatForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('chatInput');
+            const text = inp.value.trim();
+            if (!text || gameState.mode !== 'multi' || !isFirebaseReady) return;
+            inp.value = '';
+            try {
+                const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `proom_${gameState.roomCode}_chat`);
+                await addDoc(chatCol, { sender: gameState.player.name, text, createdAt: Date.now() });
+            } catch (err) {}
+        });
+
+        // 세이브 코드 입출력
+        document.getElementById('btnExportSave').addEventListener('click', () => {
+            if (gameState.outdoorTiles.length === 0) generateIslandMap();
+            document.getElementById('saveCodeTitle').textContent = '💾 섬 세이브 코드 내보내기';
+            document.getElementById('saveCodeDesc').textContent = '아래 코드를 복사해 보관하면 언제든 현재 섬의 모든 진행도를 불러올 수 있습니다.';
+            document.getElementById('saveCodeTextarea').value = exportSaveCode();
+            document.getElementById('btnCopySaveCode').classList.remove('hidden');
+            document.getElementById('btnApplySaveCode').classList.add('hidden');
+            openModal('saveCodeModal');
+        });
+
+        document.getElementById('btnImportSave').addEventListener('click', () => {
+            document.getElementById('saveCodeTitle').textContent = '📂 세이브 코드 불러오기';
+            document.getElementById('saveCodeDesc').textContent = '보관해 둔 세이브 코드를 붙여넣고 [불러오기 적용]을 누르세요.';
+            document.getElementById('saveCodeTextarea').value = '';
+            document.getElementById('btnCopySaveCode').classList.add('hidden');
+            document.getElementById('btnApplySaveCode').classList.remove('hidden');
+            openModal('saveCodeModal');
+        });
+
+        document.getElementById('btnCopySaveCode').addEventListener('click', () => {
+            const ta = document.getElementById('saveCodeTextarea');
+            ta.select();
+            document.execCommand('copy');
+            showToast('세이브 코드가 클립보드에 복사되었습니다!', '📋');
+        });
+
+        document.getElementById('btnApplySaveCode').addEventListener('click', () => {
+            if (importSaveCode(document.getElementById('saveCodeTextarea').value)) {
+                closeAllModals();
+                gameState.mode = 'single';
+                enterGame();
+                showToast('저장된 섬 데이터를 성공적으로 불러왔습니다!', '🎉');
+            } else {
+                showToast('유효하지 않은 세이브 코드입니다.', '⚠️');
+            }
+        });
+
+        document.getElementById('btnQuickSave').addEventListener('click', async () => {
+            if (gameState.mode === 'multi') {
+                await syncWorldToCloud();
+                showToast(`멀티 방 [${gameState.roomCode}] 데이터가 클라우드에 영구 저장되었습니다!`, '☁️');
+            } else {
+                document.getElementById('saveCodeTitle').textContent = '💾 현재 섬 상태 백업 코드';
+                document.getElementById('saveCodeDesc').textContent = '진행 상황이 인메모리에 유지되며, 아래 코드로 언제든 백업/이어하기가 가능합니다.';
+                document.getElementById('saveCodeTextarea').value = exportSaveCode();
+                document.getElementById('btnCopySaveCode').classList.remove('hidden');
+                document.getElementById('btnApplySaveCode').classList.add('hidden');
+                openModal('saveCodeModal');
+            }
+        });
+
+        // 모달 및 탭 바인딩
+        document.querySelectorAll('.menu-trigger').forEach(btn => {
+            btn.addEventListener('click', () => openModal(btn.dataset.modal));
+        });
+        document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
+        document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+            if (e.target.id === 'modalBackdrop') closeAllModals();
+        });
+        document.getElementById('btnHelp').addEventListener('click', () => openModal('helpModal'));
+
+        document.getElementById('btnExitToTitle').addEventListener('click', async () => {
+            if (gameState.mode === 'multi') await syncWorldToCloud();
+            if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+            if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubChat) { unsubChat(); unsubChat = null; }
+            gameState.otherPlayers = {};
+            document.getElementById('gameHUD').classList.add('hidden');
+            document.getElementById('mobileActionBtn').classList.add('hidden');
+            document.getElementById('titleScreen').classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.craft-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.craft-tab-btn').forEach(b => b.classList.add('gray'));
+                btn.classList.remove('gray');
+                currentCraftTab = btn.dataset.crafttab;
+                renderCraftModal();
+            });
+        });
+
+        document.querySelectorAll('.build-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.build-tab-btn').forEach(b => b.classList.add('gray'));
+                btn.classList.remove('gray');
+                currentBuildTab = btn.dataset.buildtab;
+                renderBuildModal();
+            });
+        });
+
+        document.querySelectorAll('.eval-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.eval-tab-btn').forEach(b => b.classList.add('gray'));
+                btn.classList.remove('gray');
+                currentEvalTab = btn.dataset.evaltab;
+                renderEvalModal();
+            });
+        });
+
+        window.onload = function() {
+            generateIslandMap();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
